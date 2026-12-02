@@ -169,7 +169,7 @@ class Main():
         self.webview = WebView2(
             parent_hwnd = self.hwnd,
             url = url,
-            controller_options = ControllerOptions(PRIVATE_MODE_ENABLED = True),
+            controller_options = ControllerOptions(PRIVATE_MODE_ENABLED = PRIVATE_MODE),
             environment_options = EnvironmentOptions(USER_DATA_FOLDER = os.path.join(APP_DIR, '..', 'profile') if IS_FROZEN else None),
             webview_settings = WebviewSettings(USER_AGENT = USER_AGENT),
         )
@@ -304,10 +304,9 @@ class Main():
 """const video = document.querySelector('video');
 if (video)
 {
-    document.addEventListener("dblclick", () => chrome.webview.api.toggle_fullscreen());
-    video.parentNode.requestFullscreen = () => chrome.webview.api.toggle_fullscreen();
-}"""
-                )
+    document.addEventListener("dblclick", () => python.toggle_fullscreen());
+    video.parentNode.requestFullscreen = () => python.toggle_fullscreen();
+}""")
 
         ########################################
         #
