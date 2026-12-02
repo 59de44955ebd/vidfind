@@ -4,6 +4,7 @@ import sys
 from ctypes import *
 from ctypes.wintypes import *
 from webview2 import *
+from urllib.parse import urlsplit
 
 ########################################
 # Additional WinAPI types
@@ -63,6 +64,7 @@ SW_SHOWNORMAL = 1
 WM_CLOSE = 16
 WM_SIZE = 5
 WS_OVERLAPPEDWINDOW = 13565952
+WS_VISIBLE = 268435456
 
 ########################################
 # App settings
@@ -84,14 +86,6 @@ USER_AGENT = APP_SETTINGS.get('USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64
 DARK_MODE = APP_SETTINGS.get('DARK_MODE', True)
 PRIVATE_MODE = APP_SETTINGS.get('PRIVATE_MODE', False)
 PLAY_BUTTON_SELECTOR = APP_SETTINGS.get('PLAY_BUTTON_SELECTOR', '#bigPlay')
-
-########################################
-# WebView settings
-########################################
-SETTINGS.USER_AGENT = USER_AGENT
-SETTINGS.BROWSER_EXTENSIONS_ENABLED = True
-if IS_FROZEN:
-    SETTINGS.USER_DATA_FOLDER = os.path.join(APP_DIR, '..', 'profile')
 
 ERROR_WRONG_INPUT = 1
 ERROR_SERVER_NOT_REACHED = 2
@@ -124,12 +118,12 @@ class Main():
 
         elif sys.argv[1].startswith('tt'):
             self.imdb_id = sys.argv[1]
-            self.is_play = len(sys.argv) > 2 and sys.argv[2] == '--play'
+            self.is_play = True
 
         else:
             self.is_query_and_load = True
             self.query_str = sys.argv[1]
-            self.is_play = len(sys.argv) > 2 and sys.argv[2] == '--play'
+            self.is_play = True
 
         ########################################
         #
@@ -172,7 +166,14 @@ class Main():
         else:
             url = f'https://data.{VIDSRC_HOST}/api.php?type=movie&imdb={self.imdb_id}'
 
-        self.webview = WebView2(parent_hwnd = self.hwnd, url = url, is_private = PRIVATE_MODE)
+        self.webview = WebView2(
+            parent_hwnd = self.hwnd,
+            url = url,
+            controller_options = ControllerOptions(PRIVATE_MODE_ENABLED = True),
+            environment_options = EnvironmentOptions(USER_DATA_FOLDER = os.path.join(APP_DIR, '..', 'profile') if IS_FROZEN else None),
+            webview_settings = WebviewSettings(USER_AGENT = USER_AGENT),
+        )
+
         if self.is_query or self.is_query_and_load:
             self.webview.connect(EVENT.DOM_CONTENT_LOADED, self.on_imdb_json_loaded)
         else:
@@ -199,7 +200,7 @@ class Main():
     ########################################
     #
     ########################################
-    def on_imdb_json_loaded(self, sender, args):
+    def on_imdb_json_loaded(self, emitter, sender, args):
         self.webview.disconnect(EVENT.DOM_CONTENT_LOADED, self.on_imdb_json_loaded)
 
         ########################################
@@ -207,7 +208,6 @@ class Main():
         ########################################
         def on_json_data(err, data):
             data = json.loads(data)
-
             if type(data) != dict:
                 print('Error: Server not reached.', file=sys.stderr)
                 self.exit(ERROR_SERVER_NOT_REACHED)
@@ -232,7 +232,7 @@ class Main():
                             if row['q'] == 'feature':
                                 self.imdb_id = row['id']
                                 self.webview.connect(EVENT.DOM_CONTENT_LOADED, self.on_vidsrc_json_loaded)
-                                self.webview.load_url(f'https://data.{VIDSRC_HOST}/api.php?type=movie&imdb={self.imdb_id}')
+                                self.webview.navigate(f'https://data.{VIDSRC_HOST}/api.php?type=movie&imdb={self.imdb_id}')
                                 return
                         except:
                             pass
@@ -248,7 +248,7 @@ class Main():
     ########################################
     #
     ########################################
-    def on_vidsrc_json_loaded(self, sender, args):
+    def on_vidsrc_json_loaded(self, emitter, sender, args):
         self.webview.disconnect(EVENT.DOM_CONTENT_LOADED, self.on_vidsrc_json_loaded)
 
         ########################################
@@ -275,57 +275,32 @@ class Main():
     ########################################
     def load_video(self, movie_title):
 
-        self.webview.add_web_resource_requested_filter_with_request_source_kinds(
-            '*/master.m3u8*',
-            WEB_RESOURCE_CONTEXT.ALL,
-            WEB_RESOURCE_REQUEST_SOURCE_KINDS.ALL,
-        )
-
-        ########################################
-        #
-        ########################################
-        def on_web_resource_requested(sender, args):
-            if self.is_play:
-                user32.SetWindowTextW(self.hwnd, movie_title)
-                user32.ShowWindow(self.hwnd, 1)
-                self.webview.set_visible(True)
-                # Prevent sleep mode when player is running
-                # ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED = 2147483651
-                kernel32.SetThreadExecutionState(2147483651)
-            else:
-                request = args.get_Request()
-                print(request.get_Uri())
-                self.exit()
-
-        self.webview.connect(EVENT.WEB_RESOURCE_REQUESTED, on_web_resource_requested)
-
         # Block all popup windows.
-        self.webview.connect(EVENT.NEW_WINDOW_REQUESTED, lambda sender, args: args.put_Handled(TRUE))
+        self.webview.connect(EVENT.NEW_WINDOW_REQUESTED, lambda emitter, sender, args: args.put_Handled(TRUE))
 
         ########################################
         #
         ########################################
-        def on_frame_dom_content_loaded(sender, args):
+        def on_frame_dom_content_loaded(frame, sender, args):
             # This button must be clicked, otherwise the actual video stream is not loaded.
-            sender.execute_js(f"if (document.querySelector('{PLAY_BUTTON_SELECTOR}')) document.querySelector('{PLAY_BUTTON_SELECTOR}').click()")
+            frame.execute_js(f"if (document.querySelector('{PLAY_BUTTON_SELECTOR}')) document.querySelector('{PLAY_BUTTON_SELECTOR}').click()")
 
-            if self.is_play:
-                # Make fullscreen button and fullscreen by double-click work
+            # Make fullscreen button and fullscreen by double-click work
 
-                ########################################
-                #
-                ########################################
-                def toggle_fullscreen():
-                    self.fullscreen = not self.fullscreen
-                    style = user32.GetWindowLongA(self.hwnd, GWL_STYLE)
-                    # Toggle window decoration
-                    # WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX = 13565952
-                    user32.SetWindowLongA(self.hwnd, GWL_STYLE, style & ~13565952 if self.fullscreen else style | 13565952)
-                    user32.ShowWindow(self.hwnd, SW_SHOWMAXIMIZED if self.fullscreen else SW_SHOWNORMAL)
+            ########################################
+            #
+            ########################################
+            def toggle_fullscreen():
+                self.fullscreen = not self.fullscreen
+                style = user32.GetWindowLongA(self.hwnd, GWL_STYLE)
+                # Toggle window decoration
+                # WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX = 13565952
+                user32.SetWindowLongA(self.hwnd, GWL_STYLE, style & ~13565952 if self.fullscreen else style | 13565952)
+                user32.ShowWindow(self.hwnd, SW_SHOWMAXIMIZED if self.fullscreen else SW_SHOWNORMAL)
 
-                sender.expose('toggle_fullscreen', toggle_fullscreen)
+            frame.expose('toggle_fullscreen', toggle_fullscreen)
 
-                sender.execute_js(
+            frame.execute_js(
 """const video = document.querySelector('video');
 if (video)
 {
@@ -337,14 +312,26 @@ if (video)
         ########################################
         #
         ########################################
-        def on_frame_created(sender, args):
-            frame = Frame(args.get_Frame().QueryInterface(ICoreWebView2Frame7))
+        def on_frame_created(emitter, sender, frame):
             frame.connect(EVENT.DOM_CONTENT_LOADED, on_frame_dom_content_loaded)
             frame.connect(EVENT.FRAME_CREATED, on_frame_created)
 
-        self.webview.connect(EVENT.DOM_CONTENT_LOADED, on_frame_dom_content_loaded)
         self.webview.connect(EVENT.FRAME_CREATED, on_frame_created)
-        self.webview.load_url(f"https://{VIDSRC_HOST}/embed/{self.imdb_id}")
+
+        ########################################
+        #
+        ########################################
+        def on_dom_content_loaded(emitter, sender, args):
+            user32.SetWindowTextW(self.hwnd, movie_title)
+            user32.ShowWindow(self.hwnd, 1)
+            self.webview.put_is_visible(True)
+            # Prevent sleep mode when player is running
+            # ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED = 2147483651
+            kernel32.SetThreadExecutionState(2147483651)
+
+        self.webview.connect(EVENT.DOM_CONTENT_LOADED, on_dom_content_loaded)
+
+        self.webview.navigate(f"https://{VIDSRC_HOST}/embed/{self.imdb_id}")
 
 
 if __name__ == '__main__':
@@ -352,8 +339,8 @@ if __name__ == '__main__':
         print(
             (
                 '\nUsage:\n\n'
-                f'{APP_NAME} imdb-id [--play]\n'
-                f'{APP_NAME} "some movie title" [--play]\n'
+                f'{APP_NAME} imdb-id\n'
+                f'{APP_NAME} "some movie title"\n'
                 f'{APP_NAME} --query "some movie title"'
             ),
             file=sys.stderr

@@ -1,49 +1,63 @@
 import json
 import os
-import sys
-from sysconfig import get_platform
 import time
-
-TRUE = 1
-FALSE = 0
 
 from .interfaces import *
 from .handlers import *
 
-if getattr(sys, 'frozen', False):
-    loader_dll = os.path.join(os.path.dirname(__file__), 'webview2_loader.dll')
-else:
-    loader_dll = os.path.join(os.path.dirname(__file__), 'native', get_platform(), 'webview2_loader.dll')
+LOADER_PATH = None
+LOADER = None
 
-LOADER = CDLL(loader_dll)
-LOADER.CreateEnvironmentWithOptions.argtypes = (LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, BOOL, POINTER(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler))
+# Interface versions we (currently) use
+ICONTROLLER   = ICoreWebView2Controller2
+ICONTROLLEROPTIONS = ICoreWebView2ControllerOptions4
+IENVIRONMENT  = ICoreWebView2Environment15
+IFRAME        = ICoreWebView2Frame7
+IPROFILE      = ICoreWebView2Profile8
+ISETTINGS     = ICoreWebView2Settings6
+IWEBVIEW      = ICoreWebView2_28
 
-class SETTINGS:
-    # https://peter.sh/experiments/chromium-command-line-switches/
-    # https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags?tabs=dotnetcsharp
-    ADDITIONAL_BROWSER_ARGUMENTS = None
+class ControllerOptions:
+    def __init__(self, **kwargs):
+        self.ALLOW_HOST_INPUT_PROCESSING = True
+        self.DEFAULT_BACKGROUND_COLOR = None
+        self.PRIVATE_MODE_ENABLED = None
+        self.PROFILE_NAME = None
+        self.SCRIPT_LOCALE = None
+        for k, v in kwargs.items():
+            setattr(self, k, v)
 
-    ALLOW_HOST_INPUT_PROCESSING = False
-    ARE_HOST_OBJECTS_ALLOWED = True
-    BROWSER_ACCELERATOR_KEYS_ENABLED = None
-    BROWSER_EXECUTABLE_FOLDER = None
-    BROWSER_EXTENSIONS_ENABLED = False
-    COLOR_SCHEME = None
-    DEFAULT_CONTEXT_MENUS_ENABLED = True
-    DEFAULT_SCRIPT_DIALOGS_ENABLED = True
-    DEV_TOOLS_ENABLED = True
-    FILE_DROP_SELECTOR = 'html'
-    GENERAL_AUTOFILL_ENABLED = None
-    LANGUAGE = None
-    PASSWORD_AUTOSAVE_ENABLED = None
-    PINCH_ZOOM_ENABLED = None
-    STATUS_BAR_ENABLED = True
-    SWIPE_NAVIGATION_ENABLED = None
-    USER_AGENT = None
-    USER_DATA_FOLDER = None
-    ZOOM_CONTROL_ENABLED = False
+class EnvironmentOptions:
+    def __init__(self, **kwargs):
+        self.ADDITIONAL_BROWSER_ARGUMENTS = None
+        self.BROWSER_EXECUTABLE_FOLDER = None
+        self.BROWSER_EXTENSIONS_ENABLED = False
+        self.CUSTOM_SCHEME = None
+        self.LANGUAGE = None
+        self.USER_DATA_FOLDER = None
+        for k, v in kwargs.items():
+            setattr(self, k, v)
 
-# Order:
+class WebviewSettings:
+    def __init__(self, **kwargs):
+        self.BROWSER_ACCELERATOR_KEYS_ENABLED = None
+        self.BUILT_IN_ERROR_PAGE_ENABLED = None
+        self.DEFAULT_CONTEXT_MENUS_ENABLED = None
+        self.DEFAULT_SCRIPT_DIALOGS_ENABLED = None
+        self.DEV_TOOLS_ENABLED = None
+        self.GENERAL_AUTOFILL_ENABLED = None
+        self.PASSWORD_AUTOSAVE_ENABLED = None
+        self.PINCH_ZOOM_ENABLED = None
+        self.SCRIPT_ENABLED = True
+        self.STATUS_BAR_ENABLED = None
+        self.SWIPE_NAVIGATION_ENABLED = None
+        self.USER_AGENT = None
+        self.WEB_MESSAGE_ENABLED = True
+        self.ZOOM_CONTROL_ENABLED = None
+        for k, v in kwargs.items():
+            setattr(self, k, v)
+
+# Event order when navigating to URL:
 # NavigationStarting
 # ContentLoading -> Earliest moment when JS can be injected. Not raised if a same page navigation occurs.
 # DOMContentLoaded
@@ -51,28 +65,47 @@ class SETTINGS:
 
 class EVENT:
     ACCELERATOR_KEY_PRESSED = 101
-    CONTAINS_FULLSCREEN_ELEMENT_CHANGED = 102
-    CONTENT_LOADING = 103
-    CONTEXT_MENU_REQUESTED = 104
-    DOCUMENT_TITLE_CHANGED = 105
-    DOM_CONTENT_LOADED = 106
-    DOWNLOAD_STARTING = 107
-    FAVICON_CHANGED = 108
-    FILES_DROPPED = 109
-    FOCUS_LOST = 110
-    FRAME_CREATED = 111
-    HISTORY_CHANGED = 112
-    MENU_COMMAND = 113
-    NAVIGATION_COMPLETED = 114
-    NAVIGATION_STARTING = 115
-    NEW_WINDOW_REQUESTED = 116
-    PERMISSION_REQUESTED = 117
-    SOURCE_CHANGED = 118
-    STATUS_BAR_TEXT_CHANGED = 119
-    WEBVIEW_READY = 120
-    WEB_MESSAGE_RECEIVED = 121
-    WEB_RESOURCE_REQUESTED = 122
-    WEB_RESOURCE_RESPONSE_RECEIVED = 123
+    BASIC_AUTHENTICATION_REQUESTED = 102
+    BROWSER_PROCESS_EXITED = 103
+    CLIENT_CERTIFICATE_REQUESTED = 104
+    CONTAINS_FULLSCREEN_ELEMENT_CHANGED = 105
+    CONTENT_LOADING = 106
+    CONTEXT_MENU_REQUESTED = 107
+    DOCUMENT_TITLE_CHANGED = 108
+    DOM_CONTENT_LOADED = 109
+    DOWNLOAD_STARTING = 110
+    FAVICON_CHANGED = 111
+    FOCUS_LOST = 112
+    FRAME_CREATED = 113
+    FRAME_DESTROYED = 114
+    FRAME_PERMISSION_REQUESTED = 115
+    HISTORY_CHANGED = 116
+    IS_DEFAULT_DOWNLOAD_DIALOG_OPEN_CHANGED = 117
+    IS_DOCUMENT_PLAYING_AUDIO_CHANGED = 118
+    IS_MUTED_CHANGED = 119
+    LAUNCHING_EXTERNAL_URI_SCHEME = 120
+    MENU_COMMAND = 121
+    MOVE_FOCUS_REQUESTED = 122
+    NAVIGATION_COMPLETED = 123
+    NAVIGATION_STARTING = 124
+    NEW_BROWSER_VERSION_AVAILABLE = 125
+    NEW_WINDOW_REQUESTED = 126
+    NOTIFICATION_RECEIVED = 127
+    PERMISSION_REQUESTED = 128
+    PROCESS_FAILED = 129
+    PROFILE_DELETED = 130
+    SAVE_AS_UI_SHOWING = 131
+    SAVE_FILE_SECURITY_CHECK_STARTING = 132
+    SCREEN_CAPTURE_STARTING = 133
+    SCRIPT_DIALOG_OPENING = 134
+    SERVER_CERTIFICATE_ERROR_DETECTED = 135
+    SOURCE_CHANGED = 136
+    STATUS_BAR_TEXT_CHANGED = 137
+    WEBVIEW_READY = 138
+    WEB_MESSAGE_RECEIVED = 139
+    WEB_RESOURCE_REQUESTED = 140
+    WEB_RESOURCE_RESPONSE_RECEIVED = 141
+    ZOOM_FACTOR_CHANGED = 142
 
 # COREWEBVIEW2_BROWSING_DATA_KINDS
 class BROWSING_DATA_KINDS:
@@ -211,114 +244,69 @@ class WebviewNotReadyException(Exception):
     pass
 
 DEFAULT_HTML = """
-<!doctype html>
+<!DOCTYPE html>
 <html>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=0">
-        <meta name="color-scheme" content="dark">
+        <meta name="color-scheme" content="light dark">
         <title>about:blank</title>
     </head>
     <body></body>
 </html>
 """
 
+# Injects a global 'python' object that provides exposed functions
 API_JS = """
-if (!window.chrome.webview.api){
-    window.chrome.webview.api = {
-        _results: {},
-        _js_return: (uid, timeout_ms) => {
-            return new Promise(async (resolve) => {
-                for (let i = 0; i < timeout_ms; i+=10){
-                    if (uid in chrome.webview.api._results)
-                        break;
-                    await new Promise(r => setTimeout(r, 10));
-                }
-                const res = chrome.webview.api._results[uid];
-                delete chrome.webview.api._results[uid];
-                resolve(res);
-            });
-        },
-        _expose: (func_name, path, timeout_ms, return_result) => {
-            let obj = chrome.webview.api;
-            for (let p of path){
-                if (!(p in obj))
-                    obj[p] = {};
-                obj = obj[p];
+if (!window.python){
+    Object.defineProperty(window, 'python', {value: {}});
+    Object.defineProperty(python, '__results', {value: {}});
+    Object.defineProperty(python, '__js_return', {value: (uid, timeout_ms) => {
+        return new Promise(async (resolve) => {
+            for (let i = 0; i < timeout_ms; i+=10){
+                if (uid in python.__results)
+                    break;
+                await new Promise(r => setTimeout(r, 10));
             }
-            obj[func_name] = function(){
-                const uid = return_result ? 'id' + (new Date()).getTime() : -1;
-                window.chrome.webview.postMessage([uid, func_name, Array.from(arguments)]);
-                if (return_result)
-                    return chrome.webview.api._js_return(uid, timeout_ms);
-            }
-        },
-        _resolve: (func_name, func) => {
-            func().then(res => window.chrome.webview.postMessage([-1, func_name, [res]]));
-        },
-    };
-    window.chrome.webview.addEventListener('message', (msg) => {chrome.webview.api._results[msg.data[0]] = msg.data[1]});
+            const res = python.__results[uid];
+            delete python.__results[uid];
+            resolve(res);
+        });
+    }});
+    Object.defineProperty(python, '__expose', {value: (func_name, path, timeout_ms, return_result) => {
+        let obj = python;
+        for (let p of path){
+            if (!(p in obj))
+                obj[p] = {};
+            obj = obj[p];
+        }
+        obj[func_name] = function(){
+            const uid = return_result ? 'id' + (new Date()).getTime() : -1;
+            chrome.webview.postMessage([uid, func_name, Array.from(arguments)]);
+            if (return_result)
+                return python.__js_return(uid, timeout_ms);
+        };
+    }});
+    Object.defineProperty(python, '__resolve', {value: (func_name, func) => {
+        func().then(res => chrome.webview.postMessage([-1, func_name, [res]]));
+    }});
+    chrome.webview.addEventListener('message', (msg) => {python.__results[msg.data[0]] = msg.data[1]});
     console.log('API_JS loaded');
 };
-"""
-
-DROP_INIT_JS = """
-function _init_drop_() {{
-    window.chrome.webview._dragover = (evt) => {{
-        if (evt.dataTransfer.files){{
-            evt.stopPropagation();
-            evt.preventDefault();
-        }}
-    }};
-    window.chrome.webview._drop = (evt) => {{
-        if (evt.dataTransfer.files.length){{
-            evt.stopPropagation();
-            evt.preventDefault();
-            chrome.webview.postMessageWithAdditionalObjects(['files_dropped', evt.target.id], evt.dataTransfer.files);
-        }}
-    }};
-    for (let el of document.querySelectorAll("{}")){{
-        el.addEventListener('dragover', window.chrome.webview._dragover);
-        el.addEventListener('drop', window.chrome.webview._drop);
-    }}
-}}
-if (document && document.readyState === "complete")
-    _init_drop_();
-else
-    window.addEventListener("DOMContentLoaded", () => _init_drop_());
-"""
-
-DROP_EXIT_JS = """
-function _exit_drop_() {{
-    for (let el of document.querySelectorAll("{}")){{
-        el.removeEventListener('dragover', window.chrome.webview._dragover);
-        el.removeEventListener('drop', window.chrome.webview._drop);
-    }}
-}}
-if (document && document.readyState === "complete")
-    _exit_drop_();
-else
-    window.addEventListener("DOMContentLoaded", () => _exit_drop_());
 """
 
 
 ########################################
 #
 ########################################
-class Frame:
+class _Emitter:
 
     ########################################
     #
     ########################################
-    def __init__(self, frame):
-        self._frame = frame
+    def __init__(self):
         self._listeners = {}
         self._handlers = {}  # evt => handler
         self._tokens = {}  # evt => token
-        self._expose_callbacks = {}  # evt => [callbacks...]
-
-        frame.add_WebMessageReceived(
-            FrameWebMessageReceivedEventHandler(self._on_web_message_received).interface()
-        )
 
     ########################################
     #
@@ -362,12 +350,198 @@ class Frame:
             res = res or r
         return res
 
+
+########################################
+#
+########################################
+class Environment:
+
+    ########################################
+    #
+    ########################################
+    def __init__(self, ienvironment):
+        self._ienvironment = ienvironment
+
+    ########################################
+    #
+    ########################################
+    def get_browser_version_string(self):
+        return self._ienvironment.get_BrowserVersionString()
+
+    ########################################
+    # ICoreWebView2Environment13
+    ########################################
+    def get_process_extended_infos(self, callback):
+        self._ienvironment.GetProcessExtendedInfos(
+            GetProcessExtendedInfosCompletedHandler(callback).interface()
+        )
+
+    ########################################
+    #    COMMETHOD([], HRESULT, 'CreateWebResourceRequest',
+    #        ( ['in'], LPCWSTR, 'uri' ),
+    #        ( ['in'], LPCWSTR, 'Method' ),
+    #        ( ['in'], POINTER(IStream), 'postData' ),
+    #        ( ['in'], LPCWSTR, 'Headers' ),
+    #        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2WebResourceRequest)), 'value' )),
+    ########################################
+    def create_web_resource_request(self, uri: str, method: str = 'GET', post_data = None, headers: str = None):
+        return self._ienvironment.CreateWebResourceRequest(uri, method, post_data, headers)
+
+    ########################################
+    #    COMMETHOD([], HRESULT, 'CreateWebResourceResponse',
+    #        ( ['in'], POINTER(IStream), 'content' ),
+    #        ( ['in'], INT, 'statusCode' ),
+    #        ( ['in'], LPCWSTR, 'reasonPhrase' ),
+    #        ( ['in'], LPCWSTR, 'headers' ),
+    #        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2WebResourceResponse)), 'response' )),
+    ########################################
+    def create_web_resource_response(self, content, status_code: int, reason_phrase: str = None, headers: str = None):
+        return self._ienvironment.CreateWebResourceResponse(content, status_code, reason_phrase, headers)
+
+    ########################################
+    #
+    ########################################
+    def create_find_options(self):
+        return self._ienvironment.CreateFindOptions()
+
+    ########################################
+    #
+    ########################################
+    def create_print_settings(self):
+        return self._ienvironment.CreatePrintSettings().QueryInterface(ICoreWebView2PrintSettings2)
+
+
+########################################
+#
+########################################
+class Profile:
+
+    ########################################
+    #
+    ########################################
+    def __init__(self, profile):
+        super().__init__()
+        self._profile = profile
+
+    ########################################
+    #
+    ########################################
+    def add_browser_extension(self, extension_folder, callback = None):
+        self._profile.AddBrowserExtension(
+            extension_folder,
+            AddBrowserExtensionCompletedHandler(callback).interface() if callback else None
+        )
+
+    ########################################
+    #
+    ########################################
+    def apply_theme(self, preferred_color_scheme):
+        self._profile.put_PreferredColorScheme(preferred_color_scheme)
+
+    ########################################
+    #
+    ########################################
+    def clear_browsing_data(self, kinds, callback = None):
+        self._profile.ClearBrowsingData(
+            kinds,
+            ClearBrowsingDataCompletedHandler(callback).interface() if callback else None
+        )
+
+    ########################################
+    #
+    ########################################
+    def set_permission_state(self, kind, origin, state = PERMISSION_STATE.ALLOW, callback = None):
+        self._profile.SetPermissionState(kind, origin, state,
+            SetPermissionStateCompletedHandler(callback).interface() if callback else None
+        )
+
+    ########################################
+    #
+    ########################################
+    def clear_browsing_data_all(self, callback = None):
+        self._profile.ClearBrowsingDataAll(
+            ClearBrowsingDataCompletedHandler(callback).interface() if callback else None
+        )
+
+    ########################################
+    #
+    ########################################
+    def get_browser_extensions(self, callback):
+        self._profile.GetBrowserExtensions(
+            GetBrowserExtensionsCompletedHandler(callback).interface()
+        )
+
+    ########################################
+    # Helper method for enabling/disabling an extension by id
+    ########################################
+    def enable_browser_extension(self, extension_id, is_enabled, callback = None):
+        ########################################
+        #
+        ########################################
+        def _on_browser_extensions_received(error_code, args):
+            found = False
+            if error_code == 0:
+                for i in range(args.get_Count()):
+                    ex = args.GetValueAtIndex(i)
+                    if ex.get_Id() == extension_id:
+                        ex.Enable(int(is_enabled), BrowserExtensionEnableCompletedHandler(callback).interface() if callback else None)
+                        found = True
+                        break
+            if callback and not found:
+                callback(-1)
+
+        self._profile.GetBrowserExtensions(
+            GetBrowserExtensionsCompletedHandler(_on_browser_extensions_received).interface()
+        )
+
+    ########################################
+    # Helper method for removing an extension by id
+    ########################################
+    def remove_browser_extension(self, extension_id, callback = None):
+        ########################################
+        #
+        ########################################
+        def _on_browser_extensions_received(error_code, args):
+            found = False
+            if error_code == 0:
+                for i in range(args.get_Count()):
+                    ex = args.GetValueAtIndex(i)
+                    if ex.get_Id() == extension_id:
+                        ex.Remove(BrowserExtensionRemoveCompletedHandler(callback).interface() if callback else None)
+                        found = True
+                        break
+
+            if callback and not found:
+                callback(-1)
+
+        self._profile.GetBrowserExtensions(
+             GetBrowserExtensionsCompletedHandler(_on_browser_extensions_received).interface()
+        )
+
+
+########################################
+#
+########################################
+class Frame(_Emitter):
+
+    ########################################
+    #
+    ########################################
+    def __init__(self, frame, load_api = True):
+        super().__init__()
+        self._frame = frame
+        self._expose_callbacks = {}  # evt => [callbacks...]
+        if load_api:
+            frame.add_WebMessageReceived(
+                FrameWebMessageReceivedEventHandler(self._on_web_message_received_internal).interface()
+            )
+
     ########################################
     #
     ########################################
     def expose(self, function_name, callback, timeout_ms = 0xFFFFFFFF, return_result = True):
         self._expose_callbacks[function_name] = callback
-        js = f'chrome.webview.api._expose("{function_name}", [], {timeout_ms}, {int(return_result)});'
+        js = f'python.__expose("{function_name}", [], {timeout_ms}, {int(return_result)});'
         self._frame.ExecuteScript(js, None)
 
     ########################################
@@ -387,32 +561,45 @@ class Frame:
             return
 
         if evt == EVENT.CONTENT_LOADING:
-            self._handlers[evt] = FrameContentLoadingEventHandler(self._on_content_loading)
+            self._handlers[evt] = FrameContentLoadingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._frame.add_NavigationCompleted(self._handlers[evt].interface())
 
+        elif evt == EVENT.DOCUMENT_TITLE_CHANGED:
+            self._handlers[evt] = FrameNameChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_NameChanged(self._handlers[evt].interface())
+
         elif evt == EVENT.DOM_CONTENT_LOADED:
-            self._handlers[EVENT.DOM_CONTENT_LOADED] = FrameDOMContentLoadedEventHandler(self._on_dom_content_loaded)
-            self._tokens[EVENT.DOM_CONTENT_LOADED] = self._frame.add_DOMContentLoaded(self._handlers[EVENT.DOM_CONTENT_LOADED].interface())
+            self._handlers[evt] = FrameDOMContentLoadedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_DOMContentLoaded(self._handlers[evt].interface())
 
         elif evt == EVENT.FRAME_CREATED:
-            self._handlers[evt] = FrameChildFrameCreatedEventHandler(self._on_frame_created)
+            self._handlers[evt] = FrameChildFrameCreatedEventHandler(lambda sender, args, evt=evt:
+                    self.emit(evt, sender, Frame(args.get_Frame().QueryInterface(IFRAME))))
             self._tokens[evt] = self._frame.add_FrameCreated(self._handlers[evt].interface())
 
+        elif evt == EVENT.FRAME_DESTROYED:
+            self._handlers[evt] = FrameDestroyedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_Destroyed(self._handlers[evt].interface())
+
+        elif evt == EVENT.FRAME_PERMISSION_REQUESTED:
+            self._handlers[evt] = FramePermissionRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_PermissionRequested(self._handlers[evt].interface())
+
         elif evt == EVENT.NAVIGATION_COMPLETED:
-            self._handlers[evt] = FrameNavigationCompletedHandler(self._on_navigation_completed)
+            self._handlers[evt] = FrameNavigationCompletedHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._frame.add_NavigationCompleted(self._handlers[evt].interface())
 
         elif evt == EVENT.NAVIGATION_STARTING:
-            self._handlers[evt] = FrameNavigationStartingHandler(self._on_navigation_starting)
+            self._handlers[evt] = FrameNavigationStartingHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._frame.add_NavigationStarting(self._handlers[evt].interface())
 
-        elif evt == EVENT.WEB_MESSAGE_RECEIVED:
-            self._handlers[evt] = FrameWebMessageReceivedEventHandler(self._on_web_message_received)
-            self._tokens[evt] = self._frame.add_WebMessageReceived(self._handlers[evt].interface())
+        elif evt == EVENT.SCREEN_CAPTURE_STARTING:
+            self._handlers[evt] = FrameScreenCaptureStartingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_ScreenCaptureStarting(self._handlers[evt].interface())
 
-        elif evt == EVENT.DOCUMENT_TITLE_CHANGED:
-            self._handlers[evt] = FrameNameChangedEventHandler(self._on_document_title_changed)
-            self._tokens[evt] = self._frame.add_NameChanged(self._handlers[evt].interface())
+        elif evt == EVENT.WEB_MESSAGE_RECEIVED:
+            self._handlers[evt] = FrameWebMessageReceivedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._frame.add_WebMessageReceived(self._handlers[evt].interface())
 
     ########################################
     #
@@ -425,11 +612,20 @@ class Frame:
         if evt == EVENT.CONTENT_LOADING:
             self._frame.remove_ContentLoading(self._tokens[evt])
 
+        elif evt == EVENT.DOCUMENT_TITLE_CHANGED:
+            self._frame.remove_NameChanged(self._tokens[evt])
+
         elif evt == EVENT.DOM_CONTENT_LOADED:
             self._frame.remove_DOMContentLoaded(self._tokens[evt])
 
         elif evt == EVENT.FRAME_CREATED:
             self._frame.remove_FrameCreated(self._tokens[evt])
+
+        elif evt == EVENT.FRAME_DESTROYED:
+            self._frame.remove_Destroyed(self._tokens[evt])
+
+        elif evt == EVENT.FRAME_PERMISSION_REQUESTED:
+            self._frame.remove_PermissionRequested(self._tokens[evt])
 
         elif evt == EVENT.NAVIGATION_COMPLETED:
             self._frame.remove_NavigationCompleted(self._tokens[evt])
@@ -437,136 +633,257 @@ class Frame:
         elif evt == EVENT.NAVIGATION_STARTING:
             self._frame.remove_NavigationStarting(self._tokens[evt])
 
+        elif evt == EVENT.SCREEN_CAPTURE_STARTING:
+            self._frame.remove_ScreenCaptureStarting(self._tokens[evt])
+
         elif evt == EVENT.WEB_MESSAGE_RECEIVED:
             self._frame.remove_WebMessageReceived(self._tokens[evt])
-
-        elif evt == EVENT.DOCUMENT_TITLE_CHANGED:
-            self._frame.remove_NameChanged(self._tokens[evt])
 
         del self._tokens[evt]
         del self._handlers[evt]
 
     ########################################
-    # ICoreWebView2ContentLoadingEventArgs
-    # Earliest moment when JS can be injected
-    ########################################
-    def _on_content_loading(self, sender, args):
-        self.emit(EVENT.CONTENT_LOADING, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_document_title_changed(self, sender, args):
-        self.emit(EVENT.DOCUMENT_TITLE_CHANGED, args)
-
-    ########################################
-    # ICoreWebView2DOMContentLoadedEventArgs
-    ########################################
-    def _on_dom_content_loaded(self, sender, args):
-        self.emit(EVENT.DOM_CONTENT_LOADED, args)
-
-    ########################################
-    # ICoreWebView2NavigationCompletedEventArgs
-    ########################################
-    def _on_navigation_completed(self, sender, args):
-        self.emit(EVENT.NAVIGATION_COMPLETED, args)
-
-    ########################################
-    # ICoreWebView2NavigationStartingEventArgs
-    ########################################
-    def _on_navigation_starting(self, sender, args):
-        self.emit(EVENT.NAVIGATION_STARTING, args)
-
-    ########################################
-    # ICoreWebView2FrameCreatedEventArgs -> Frame(args.get_Frame().QueryInterface(ICoreWebView2Frame7))
-    ########################################
-    def _on_frame_created(self, sender, args):
-        self.emit(EVENT.FRAME_CREATED, args)
-
-    ########################################
     # ICoreWebView2WebMessageReceivedEventArgs2
     ########################################
-    def _on_web_message_received(self, sender, args):
+    def _on_web_message_received_internal(self, sender, args):
         data = json.loads(args.get_WebMessageAsJson())
         uid, func, args = data
         if func in self._expose_callbacks:
             res = self._expose_callbacks[func](*args)
             if res is not None:
                 self._frame.PostWebMessageAsJson(json.dumps([id, res]))
-        self.emit(EVENT.WEB_MESSAGE_RECEIVED, data)
 
 
 ########################################
 #
 ########################################
-class WebView2:
+class WebView2(_Emitter):
 
-    environment = None
-    environment_private = None
-    profile_initialized = False
+    _environment = None
+    _profile = None
 
     ########################################
     #
     ########################################
     def __init__(
         self,
-        parent_hwnd = None,
+        parent_hwnd,
         url = None,
         html = None,
-        left = 0, top = 0, width = 0, height = 0,
-        is_private = False,
+        rect = None,
         is_hidden = False,
+        local_webroot = None,
+        load_api = True,
+        new_environment = False,
+        controller_options = ControllerOptions(),
+        environment_options = EnvironmentOptions(),
+        webview_settings = WebviewSettings(),
     ):
+        super().__init__()
+
         # public
         self.webview_ready = False
-        self.hwnd = None
-        self.is_private = is_private
+
+        self._closing = False
 
         self._controller = None
         self._webview = None
+        self._settings = None
+        self._environment = None
+        self._profile = None
+
         self._url = url
         self._html = html
         self._parent_hwnd = parent_hwnd
-        self._listeners = {}
-        self._handlers = {}  # evt => handler
-        self._tokens = {}  # evt => token
+
         self._expose_callbacks = {}  # evt => [callbacks...]
 
-        self._init_rect = RECT(left, top, left + width, top + height)
+        self._init_rect = rect
         self._init_hidden = is_hidden
         self._init_suspended = False
-        self._init_js = API_JS
+        self._init_scripts = [API_JS] if load_api else []
         self._init_events = []
         self._init_vhosts = []
+        self._init_web_resource_filters = []
         self._init_focus = False
         self._init_muted = False
+        self._init_devtools = False
 
-        if WebView2.environment is None:
-            LOADER.CreateEnvironmentWithOptions(
-                SETTINGS.BROWSER_EXECUTABLE_FOLDER,
-                SETTINGS.USER_DATA_FOLDER,
-                SETTINGS.ADDITIONAL_BROWSER_ARGUMENTS,
-                SETTINGS.LANGUAGE,
-                SETTINGS.BROWSER_EXTENSIONS_ENABLED,
-                CreateCoreWebView2EnvironmentCompletedHandler(self._on_environment_created).interface()
-            )
-        else:
-            options = WebView2.environment.CreateCoreWebView2ControllerOptions().QueryInterface(ICoreWebView2ControllerOptions4)
-            if self.is_private:
-                options.put_IsInPrivateModeEnabled(1)
+        if local_webroot:
+            self._init_vhosts.append(('local', local_webroot, HOST_RESOURCE_ACCESS_KIND.ALLOW))
 
-            options.put_AllowHostInputProcessing(int(SETTINGS.ALLOW_HOST_INPUT_PROCESSING))
+        ########################################
+        #
+        ########################################
+        def _on_webview_ready(sender, args):
+            if self._closing:
+                return
 
-            WebView2.environment.CreateCoreWebView2ControllerWithOptions(
+            self._controller = args.QueryInterface(ICONTROLLER)
+
+            webview = self._controller.get_CoreWebView2().QueryInterface(IWEBVIEW)
+            self._webview = webview
+
+            if self._init_hidden:
+                self._controller.put_IsVisible(0)
+
+            if self._init_rect:
+                self._controller.put_Bounds(self._init_rect)
+
+            if WebView2._profile is None:
+                WebView2._profile = Profile(self._webview.get_Profile().QueryInterface(IPROFILE))
+                self._profile = WebView2._profile
+            elif new_environment:
+                self._profile = Profile(self._webview.get_Profile().QueryInterface(IPROFILE))
+            else:
+                self._profile = WebView2._profile
+
+            settings = webview.get_Settings().QueryInterface(ISETTINGS)
+
+            if webview_settings.SCRIPT_ENABLED is not None:
+                settings.put_IsScriptEnabled(int(webview_settings.SCRIPT_ENABLED))  # TRUE
+            if webview_settings.WEB_MESSAGE_ENABLED is not None:
+                settings.put_IsWebMessageEnabled(int(webview_settings.WEB_MESSAGE_ENABLED))  # TRUE
+            if webview_settings.BUILT_IN_ERROR_PAGE_ENABLED is not None:
+                settings.put_IsBuiltInErrorPageEnabled(int(webview_settings.BUILT_IN_ERROR_PAGE_ENABLED))
+            if webview_settings.DEFAULT_CONTEXT_MENUS_ENABLED is not None:
+                settings.put_AreDefaultContextMenusEnabled(int(webview_settings.DEFAULT_CONTEXT_MENUS_ENABLED))
+            if webview_settings.DEFAULT_SCRIPT_DIALOGS_ENABLED is not None:
+                settings.put_AreDefaultScriptDialogsEnabled(int(webview_settings.DEFAULT_SCRIPT_DIALOGS_ENABLED))
+            if webview_settings.DEV_TOOLS_ENABLED is not None:
+                settings.put_AreDevToolsEnabled(int(webview_settings.DEV_TOOLS_ENABLED))
+            if webview_settings.STATUS_BAR_ENABLED is not None:
+                settings.put_IsStatusBarEnabled(int(webview_settings.STATUS_BAR_ENABLED))
+            if webview_settings.ZOOM_CONTROL_ENABLED is not None:
+                settings.put_IsZoomControlEnabled(int(webview_settings.ZOOM_CONTROL_ENABLED))
+            if webview_settings.USER_AGENT is not None:
+                settings.put_UserAgent(webview_settings.USER_AGENT)
+            if webview_settings.BROWSER_ACCELERATOR_KEYS_ENABLED is not None:
+                settings.put_AreBrowserAcceleratorKeysEnabled(int(webview_settings.BROWSER_ACCELERATOR_KEYS_ENABLED))
+            if webview_settings.PASSWORD_AUTOSAVE_ENABLED is not None:
+                settings.put_IsPasswordAutosaveEnabled(int(webview_settings.PASSWORD_AUTOSAVE_ENABLED))
+            if webview_settings.GENERAL_AUTOFILL_ENABLED is not None:
+                settings.put_IsGeneralAutofillEnabled(int(webview_settings.GENERAL_AUTOFILL_ENABLED))
+            if webview_settings.PINCH_ZOOM_ENABLED is not None:
+                settings.put_IsPinchZoomEnabled(int(webview_settings.PINCH_ZOOM_ENABLED))
+            if webview_settings.SWIPE_NAVIGATION_ENABLED is not None:
+                settings.put_IsSwipeNavigationEnabled(int(webview_settings.SWIPE_NAVIGATION_ENABLED))
+
+            self._settings = settings
+
+            if load_api:
+                webview.add_WebMessageReceived(
+                    WebMessageReceivedEventHandler(self._on_web_message_received_internal).interface()
+                )
+
+            if self._init_scripts:
+                # The script will be executed after the global object has been created but
+                # before the HTML has been parsed and scripts included from the HTML will run.
+                # THIS IS EXECUTED ALSO IN EVERY (I)FRAME
+                webview.AddScriptToExecuteOnDocumentCreated(';'.join(self._init_scripts), None)
+
+            for evt in self._init_events:
+                self._register_event(evt)
+
+            for vhost in self._init_vhosts:
+                self._webview.SetVirtualHostNameToFolderMapping(*vhost)
+
+            for filt in self._init_web_resource_filters:
+                self._webview.AddWebResourceRequestedFilterWithRequestSourceKinds(*filt)
+
+            if self._init_muted:
+                self._webview.put_IsMuted(TRUE)
+
+            if self._init_focus:
+                self._controller.MoveFocus(0)
+
+            self.webview_ready = True
+            self.emit(EVENT.WEBVIEW_READY)
+
+            # If both URL and HTML are specified, HTML takes precedence
+            if self._html:
+                webview.NavigateToString(self._html)
+            elif self._url:
+                webview.Navigate(self._url)
+            else:
+                webview.NavigateToString(DEFAULT_HTML)
+
+            if self._init_suspended:
+                self._webview.TrySuspend(None)
+
+            if self._init_devtools:
+                self._webview.OpenDevToolsWindow()
+
+        ########################################
+        #
+        ########################################
+        def _create_controller():
+            ienv = self._environment._ienvironment
+            options = ienv.CreateCoreWebView2ControllerOptions().QueryInterface(ICONTROLLEROPTIONS)
+
+            if controller_options:
+                if controller_options.ALLOW_HOST_INPUT_PROCESSING is not None:
+                    options.put_AllowHostInputProcessing(int(controller_options.ALLOW_HOST_INPUT_PROCESSING))
+                if controller_options.DEFAULT_BACKGROUND_COLOR is not None:
+                    options.put_DefaultBackgroundColor(controller_options.DEFAULT_BACKGROUND_COLOR)
+                if controller_options.PRIVATE_MODE_ENABLED is not None:
+                    options.put_IsInPrivateModeEnabled(int(controller_options.PRIVATE_MODE_ENABLED))
+                if controller_options.PROFILE_NAME is not None:
+                    options.put_ProfileName(controller_options.PROFILE_NAME)
+                if controller_options.SCRIPT_LOCALE is not None:
+                    options.put_ScriptLocale(controller_options.SCRIPT_LOCALE)
+
+            ienv.CreateCoreWebView2ControllerWithOptions(
                 self._parent_hwnd,
                 options,
-                CreateCoreWebView2ControllerCompletedHandler(self._on_webview_ready).interface()
+                CreateCoreWebView2ControllerCompletedHandler(_on_webview_ready).interface()
             )
+
+        if new_environment or WebView2._environment is None:
+            global LOADER, LOADER_PATH
+            if LOADER is None:
+                if LOADER_PATH is None:
+                    import sys
+                    from sysconfig import get_platform
+                    if getattr(sys, 'frozen', False):
+                        LOADER_PATH = os.path.join(os.path.dirname(__file__), 'webview2_loader.dll')
+                    else:
+                        LOADER_PATH = os.path.join(os.path.dirname(__file__), 'native', get_platform(), 'webview2_loader.dll')
+#                webview2_init(LOADER_PATH)
+
+                LOADER = CDLL(LOADER_PATH)
+                LOADER.CreateEnvironmentWithOptions.argtypes = (LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, BOOL, LPCWSTR, POINTER(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler))
+
+            ########################################
+            #
+            ########################################
+            def _on_environment_created(error_code, environment):
+                self._environment = Environment(environment.QueryInterface(IENVIRONMENT))
+                if WebView2._environment is None:
+                    WebView2._environment = self._environment
+                _create_controller()
+
+            if environment_options.USER_DATA_FOLDER:
+                os.environ['WEBVIEW2_USER_DATA_FOLDER'] = ''
+
+            LOADER.CreateEnvironmentWithOptions(
+                environment_options.BROWSER_EXECUTABLE_FOLDER,
+                environment_options.USER_DATA_FOLDER,
+                environment_options.ADDITIONAL_BROWSER_ARGUMENTS,
+                environment_options.LANGUAGE,
+                environment_options.BROWSER_EXTENSIONS_ENABLED,
+                environment_options.CUSTOM_SCHEME,
+                CreateCoreWebView2EnvironmentCompletedHandler(_on_environment_created).interface()
+            )
+        else:
+            self._environment = WebView2._environment
+            _create_controller()
 
     ########################################
     #
     ########################################
     def close(self):
+        self._closing = True
         events = list(self._handlers.keys())
         for evt in events:
             self.disconnect(evt)
@@ -574,69 +891,40 @@ class WebView2:
             self._controller.Close()
             self._controller = None
 
-    ########################################
-    #
-    ########################################
-    def connect(self, evt, func):
-        if evt not in self._listeners:
-            self._listeners[evt] = []
-        elif func in self._listeners[evt]:
-            return
-        init_event = not self._listeners[evt]
-        self._listeners[evt].append(func)
-        if init_event:
-            if evt == EVENT.FILES_DROPPED:
-                if self._webview:
-                    self.execute_js(DROP_INIT_JS.format(SETTINGS.FILE_DROP_SELECTOR))
-                else:
-                    self.add_script_to_execute_on_document_created(DROP_INIT_JS.format(SETTINGS.FILE_DROP_SELECTOR))
-            else:
-                self._register_event(evt)
+    @property
+    def controller(self):
+        if self._controller is None:
+            raise WebviewNotReadyException()
+        return self._controller
 
-    ########################################
-    #
-    ########################################
-    def disconnect(self, evt, func = None):
-        if evt not in self._listeners:
-            return
-        if func is None:
-            self._listeners[evt] = []
-        elif func in self._listeners[evt]:
-            self._listeners[evt].remove(func)
-        else:
-            return
-        if not self._listeners[evt]:
-            if evt == EVENT.FILES_DROPPED:
-                if self._webview:
-                    self.execute_js(DROP_EXIT_JS.format(SETTINGS.FILE_DROP_SELECTOR))
-                else:
-                    self.add_script_to_execute_on_document_created(DROP_EXIT_JS.format(SETTINGS.FILE_DROP_SELECTOR))
-            else:
-                if self._webview:
-                    self._unregister_event(evt)
-                else:
-                    self._init_events.remove(evt)
+    @property
+    def environment(self):
+        if self._environment is None:
+            raise WebviewNotReadyException()
+        return self._environment
 
-    ########################################
-    #
-    ########################################
-    def emit(self, evt, *args):
-        if evt not in self._listeners:
-            return
-        res = None
+    @property
+    def profile(self):
+        if self._profile is None:
+            raise WebviewNotReadyException()
+        return self._profile
 
-        # We use a copy, in case the callback alters the list by removing itself from it(single-shot)
-        listeners = list(self._listeners[evt])
-        for func in listeners:
-            r = func(self, *args)
-            res = res or r
-        return res
+    @property
+    def settings(self):
+        if self._settings is None:
+            raise WebviewNotReadyException()
+        return self._settings
+
+    @property
+    def webview(self):
+        if self._webview is None:
+            raise WebviewNotReadyException()
+        return self._webview
 
     ########################################
     #
     ########################################
     def _register_event(self, evt):
-
         if self._webview is None:
             self._init_events.append(evt)
             return
@@ -645,95 +933,176 @@ class WebView2:
             return
 
         if evt == EVENT.ACCELERATOR_KEY_PRESSED:
-            self._handlers[evt] = AcceleratorKeyPressedEventHandler(self._on_accelerator_key_pressed)
+            self._handlers[evt] = AcceleratorKeyPressedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._controller.add_AcceleratorKeyPressed(self._handlers[evt].interface())
 
+        elif evt == EVENT.BASIC_AUTHENTICATION_REQUESTED:
+            self._handlers[evt] = BasicAuthenticationRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_BasicAuthenticationRequested(self._handlers[evt].interface())
+
+        elif evt == EVENT.BROWSER_PROCESS_EXITED:
+            self._handlers[evt] = BrowserProcessExitedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self.environment.add_BrowserProcessExited(self._handlers[evt].interface())
+
+        elif evt == EVENT.CLIENT_CERTIFICATE_REQUESTED:
+            self._handlers[evt] = ClientCertificateRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_ClientCertificateRequested(self._handlers[evt].interface())
+
         elif evt == EVENT.CONTAINS_FULLSCREEN_ELEMENT_CHANGED:
-            self._handlers[evt] = ContainsFullScreenElementChangedEventHandler(self._on_contains_fullscreen_element_changed)
+            self._handlers[evt] = ContainsFullScreenElementChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_ContainsFullScreenElementChanged(self._handlers[evt].interface())
 
         elif evt == EVENT.CONTENT_LOADING:
-            self._handlers[evt] = ContentLoadingEventHandler(self._on_content_loading)
+            self._handlers[evt] = ContentLoadingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_ContentLoading(self._handlers[evt].interface())
 
         elif evt == EVENT.CONTEXT_MENU_REQUESTED:
-            self._handlers[evt] = ContextMenuRequestedEventHandler(self._on_context_menu_requested)
+            self._handlers[evt] = ContextMenuRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_ContextMenuRequested(self._handlers[evt].interface())
 
         elif evt == EVENT.DOCUMENT_TITLE_CHANGED:
-            self._handlers[evt] = DocumentTitleChangedEventHandler(self._on_document_title_changed)
+            self._handlers[evt] = DocumentTitleChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_DocumentTitleChanged(self._handlers[evt].interface())
 
         elif evt == EVENT.DOM_CONTENT_LOADED:
-            self._handlers[evt] = DOMContentLoadedEventHandler(self._on_dom_content_loaded)
+            self._handlers[evt] = DOMContentLoadedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_DOMContentLoaded(self._handlers[evt].interface())
 
         elif evt == EVENT.DOWNLOAD_STARTING:
-            self._handlers[evt] = DownloadStartingEventHandler(self._on_download_starting)
+            self._handlers[evt] = DownloadStartingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_DownloadStarting(self._handlers[evt].interface())
 
         elif evt == EVENT.FAVICON_CHANGED:
-            self._handlers[evt] = FaviconChangedEventHandler(self._on_favicon_changed)
+            self._handlers[evt] = FaviconChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_FaviconChanged(self._handlers[evt].interface())
 
         elif evt == EVENT.FOCUS_LOST:
-            self._handlers[evt] = FocusChangedEventHandler(self._on_focus_lost)
+            self._handlers[evt] = FocusChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._controller.add_LostFocus(self._handlers[evt].interface())
 
         elif evt == EVENT.FRAME_CREATED:
-            self._handlers[evt] = FrameCreatedEventHandler(self._on_frame_created)
+            self._handlers[evt] = FrameCreatedEventHandler(lambda sender, args, evt=evt:
+                    self.emit(evt, sender, Frame(args.get_Frame().QueryInterface(ICoreWebView2Frame7))))
             self._tokens[evt] = self._webview.add_FrameCreated(self._handlers[evt].interface())
 
         elif evt == EVENT.HISTORY_CHANGED:
-            self._handlers[evt] = HistoryChangedEventHandler(self._on_history_changed)
+            self._handlers[evt] = HistoryChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_HistoryChanged(self._handlers[evt].interface())
 
+        elif evt == EVENT.IS_DEFAULT_DOWNLOAD_DIALOG_OPEN_CHANGED:
+            self._handlers[evt] = IsDefaultDownloadDialogOpenChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_IsDefaultDownloadDialogOpenChanged(self._handlers[evt].interface())
+
+        elif evt == EVENT.IS_DOCUMENT_PLAYING_AUDIO_CHANGED:
+            self._handlers[evt] = IsDocumentPlayingAudioChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_IsDocumentPlayingAudioChanged(self._handlers[evt].interface())
+
+        elif evt == EVENT.IS_MUTED_CHANGED:
+            self._handlers[evt] = IsMutedChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_IsMutedChanged(self._handlers[evt].interface())
+
+        elif evt == EVENT.LAUNCHING_EXTERNAL_URI_SCHEME:
+            self._handlers[evt] = LaunchingExternalUriSchemeEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_LaunchingExternalUriScheme(self._handlers[evt].interface())
+
+        elif evt == EVENT.MOVE_FOCUS_REQUESTED:
+            self._handlers[evt] = MoveFocusRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._controller.add_MoveFocusRequested(self._handlers[evt].interface())
+
         elif evt == EVENT.NAVIGATION_COMPLETED:
-            self._handlers[evt] = NavigationCompletedEventHandler(self._on_navigation_completed)
+            self._handlers[evt] = NavigationCompletedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_NavigationCompleted(self._handlers[evt].interface())
 
         elif evt == EVENT.NAVIGATION_STARTING:
-            self._handlers[evt] = NavigationStartingEventHandler(self._on_navigation_starting)
+            self._handlers[evt] = NavigationStartingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_NavigationStarting(self._handlers[evt].interface())
 
+        elif evt == EVENT.NEW_BROWSER_VERSION_AVAILABLE:
+            self._handlers[evt] = NewBrowserVersionAvailableEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self.environment.add_NewBrowserVersionAvailable(self._handlers[evt].interface())
+
         elif evt == EVENT.NEW_WINDOW_REQUESTED:
-            self._handlers[evt] = NewWindowRequestedEventHandler(self._on_new_window_requested)
+            self._handlers[evt] = NewWindowRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_NewWindowRequested(self._handlers[evt].interface())
 
+        elif evt == EVENT.NOTIFICATION_RECEIVED:
+            self._handlers[evt] = NotificationReceivedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_NotificationReceived(self._handlers[evt].interface())
+
         elif evt == EVENT.PERMISSION_REQUESTED:
-            self._handlers[evt] = PermissionRequestedEventHandler(self._on_permission_requested)
+            self._handlers[evt] = PermissionRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_PermissionRequested(self._handlers[evt].interface())
 
+        elif evt == EVENT.PROCESS_FAILED:
+            self._handlers[evt] = ProcessFailedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_ProcessFailed(self._handlers[evt].interface())
+
+        elif evt == EVENT.PROFILE_DELETED:
+            self._handlers[evt] = ProfileDeletedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self.profile.add_Deleted(self._handlers[evt].interface())
+
+        elif evt == EVENT.SAVE_AS_UI_SHOWING:
+            self._handlers[evt] = SaveAsUIShowingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_SaveAsUIShowing(self._handlers[evt].interface())
+
+        elif evt == EVENT.SAVE_FILE_SECURITY_CHECK_STARTING:
+            self._handlers[evt] = SaveFileSecurityCheckStartingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_SaveFileSecurityCheckStarting(self._handlers[evt].interface())
+
+        elif evt == EVENT.SCREEN_CAPTURE_STARTING:
+            self._handlers[evt] = ScreenCaptureStartingEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_ScreenCaptureStarting(self._handlers[evt].interface())
+
+        elif evt == EVENT.SCRIPT_DIALOG_OPENING:
+            self._handlers[evt] = ScriptDialogOpeningEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_ScriptDialogOpening(self._handlers[evt].interface())
+
+        elif evt == EVENT.SERVER_CERTIFICATE_ERROR_DETECTED:
+            self._handlers[evt] = ServerCertificateErrorDetectedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._webview.add_ServerCertificateErrorDetected(self._handlers[evt].interface())
+
         elif evt == EVENT.SOURCE_CHANGED:
-            self._handlers[evt] = SourceChangedEventHandler(self._on_source_changed)
+            self._handlers[evt] = SourceChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_SourceChanged(self._handlers[evt].interface())
 
         elif evt == EVENT.STATUS_BAR_TEXT_CHANGED:
-            self._handlers[evt] = StatusBarTextChangedEventHandler(self._on_status_bar_text_changed)
+            self._handlers[evt] = StatusBarTextChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_StatusBarTextChanged(self._handlers[evt].interface())
 
         elif evt == EVENT.WEB_MESSAGE_RECEIVED:
-            self._handlers[evt] = WebMessageReceivedEventHandler(self._on_web_message_received)
+            self._handlers[evt] = WebMessageReceivedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_WebMessageReceived(self._handlers[evt].interface())
 
         elif evt == EVENT.WEB_RESOURCE_REQUESTED:
-            self._handlers[evt] = WebResourceRequestedEventHandler(self._on_web_resource_requested)
+            self._handlers[evt] = WebResourceRequestedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_WebResourceRequested(self._handlers[evt].interface())
 
         elif evt == EVENT.WEB_RESOURCE_RESPONSE_RECEIVED:
-            self._handlers[evt] = WebResourceResponseReceivedEventHandler(self._on_web_resource_response_received)
+            self._handlers[evt] = WebResourceResponseReceivedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
             self._tokens[evt] = self._webview.add_WebResourceResponseReceived(self._handlers[evt].interface())
+
+        elif evt == EVENT.ZOOM_FACTOR_CHANGED:
+            self._handlers[evt] = ZoomFactorChangedEventHandler(lambda sender, args, evt=evt: self.emit(evt, sender, args))
+            self._tokens[evt] = self._controller.add_ZoomFactorChanged(self._handlers[evt].interface())
 
     ########################################
     #
     ########################################
     def _unregister_event(self, evt):
-
         if evt not in self._tokens:
             return
 
         if evt == EVENT.ACCELERATOR_KEY_PRESSED:
              self._controller.remove_AcceleratorKeyPressed(self._tokens[evt])
+
+        elif evt == EVENT.BASIC_AUTHENTICATION_REQUESTED:
+           self._webview.remove_BasicAuthenticationRequested(self._tokens[evt])
+
+        elif evt == EVENT.BROWSER_PROCESS_EXITED:
+           self.environment.remove_BrowserProcessExited(self._tokens[evt])
+
+        elif evt == EVENT.CLIENT_CERTIFICATE_REQUESTED:
+           self._webview.remove_ClientCertificateRequested(self._tokens[evt])
 
         elif evt == EVENT.CONTAINS_FULLSCREEN_ELEMENT_CHANGED:
            self._webview.remove_ContainsFullScreenElementChanged(self._tokens[evt])
@@ -765,17 +1134,59 @@ class WebView2:
         elif evt == EVENT.HISTORY_CHANGED:
             self._webview.remove_HistoryChanged(self._tokens[evt])
 
+        elif evt == EVENT.IS_DEFAULT_DOWNLOAD_DIALOG_OPEN_CHANGED:
+            self._webview.remove_IsDefaultDownloadDialogOpenChanged(self._tokens[evt])
+
+        elif evt == EVENT.IS_DOCUMENT_PLAYING_AUDIO_CHANGED:
+            self._webview.remove_IsDocumentPlayingAudioChanged(self._tokens[evt])
+
+        elif evt == EVENT.IS_MUTED_CHANGED:
+            self._webview.remove_IsMutedChanged(self._tokens[evt])
+
+        elif evt == EVENT.LAUNCHING_EXTERNAL_URI_SCHEME:
+            self._webview.remove_LaunchingExternalUriScheme(self._tokens[evt])
+
+        elif evt == EVENT.MOVE_FOCUS_REQUESTED:
+            self._controller.remove_MoveFocusRequested(self._tokens[evt])
+
         elif evt == EVENT.NAVIGATION_COMPLETED:
             self._webview.remove_NavigationCompleted(self._tokens[evt])
 
         elif evt == EVENT.NAVIGATION_STARTING:
             self._webview.remove_FrameNavigationStarting(self._tokens[evt])
 
+        elif evt == EVENT.NEW_BROWSER_VERSION_AVAILABLE:
+            self.environment.remove_NewBrowserVersionAvailable(self._tokens[evt])
+
         elif evt == EVENT.NEW_WINDOW_REQUESTED:
             self._webview.remove_NewWindowRequested(self._tokens[evt])
 
+        elif evt == EVENT.NOTIFICATION_RECEIVED:
+            self._webview.remove_NotificationReceived(self._tokens[evt])
+
         elif evt == EVENT.PERMISSION_REQUESTED:
             self._webview.remove_PermissionRequested(self._tokens[evt])
+
+        elif evt == EVENT.PROCESS_FAILED:
+            self._webview.remove_ProcessFailed(self._tokens[evt])
+
+        elif evt == EVENT.PROFILE_DELETED:
+            self.profile.remove_Deleted(self._tokens[evt])
+
+        elif evt == EVENT.SAVE_AS_UI_SHOWING:
+            self._webview.remove_SaveAsUIShowing(self._tokens[evt])
+
+        elif evt == EVENT.SAVE_FILE_SECURITY_CHECK_STARTING:
+            self._webview.remove_SaveFileSecurityCheckStarting(self._tokens[evt])
+
+        elif evt == EVENT.SERVER_CERTIFICATE_ERROR_DETECTED:
+            self._webview.remove_ServerCertificateErrorDetected(self._tokens[evt])
+
+        elif evt == EVENT.SCREEN_CAPTURE_STARTING:
+            self._webview.remove_ScreenCaptureStarting(self._tokens[evt])
+
+        elif evt == EVENT.SCRIPT_DIALOG_OPENING:
+            self._webview.remove_ScriptDialogOpening(self._tokens[evt])
 
         elif evt == EVENT.SOURCE_CHANGED:
             self._webview.remove_SourceChanged(self._tokens[evt])
@@ -792,263 +1203,44 @@ class WebView2:
         elif evt == EVENT.WEB_RESOURCE_RESPONSE_RECEIVED:
             self._webview.remove_WebResourceResponseReceived(self._tokens[evt])
 
+        elif evt == EVENT.ZOOM_FACTOR_CHANGED:
+            self._controller.remove_ZoomFactorChanged(self._tokens[evt])
+
         del self._tokens[evt]
         del self._handlers[evt]
 
     ########################################
-    #
-    ########################################
-    def _on_environment_created(self, error_code, environment):
-
-        WebView2.environment = environment.QueryInterface(ICoreWebView2Environment15)
-
-        options = WebView2.environment.CreateCoreWebView2ControllerOptions().QueryInterface(ICoreWebView2ControllerOptions4)
-        if self.is_private:
-            options.put_IsInPrivateModeEnabled(1)
-
-        options.put_AllowHostInputProcessing(int(SETTINGS.ALLOW_HOST_INPUT_PROCESSING))
-
-        WebView2.environment.CreateCoreWebView2ControllerWithOptions(
-            self._parent_hwnd,
-            options,
-            CreateCoreWebView2ControllerCompletedHandler(self._on_webview_ready).interface()
-        )
-
-    ########################################
-    #
-    ########################################
-    def _on_webview_ready(self, sender, args):
-        self._controller = args
-
-        webview = self._controller.get_CoreWebView2().QueryInterface(ICoreWebView2_28)
-        self._webview = webview
-
-        if self._init_hidden:
-            self._controller.put_IsVisible(0)
-
-        self._controller.put_Bounds(self._init_rect)
-
-        settings = webview.get_Settings().QueryInterface(ICoreWebView2Settings6)
-
-        settings.put_IsScriptEnabled(TRUE)
-        settings.put_IsWebMessageEnabled(TRUE)
-
-        if SETTINGS.DEFAULT_CONTEXT_MENUS_ENABLED is not None:
-            settings.put_AreDefaultContextMenusEnabled(int(SETTINGS.DEFAULT_CONTEXT_MENUS_ENABLED))
-        if SETTINGS.DEFAULT_SCRIPT_DIALOGS_ENABLED is not None:
-            settings.put_AreDefaultScriptDialogsEnabled(int(SETTINGS.DEFAULT_SCRIPT_DIALOGS_ENABLED))
-        if SETTINGS.DEV_TOOLS_ENABLED is not None:
-            settings.put_AreDevToolsEnabled(int(SETTINGS.DEV_TOOLS_ENABLED))
-        if SETTINGS.ARE_HOST_OBJECTS_ALLOWED is not None:
-            settings.put_AreHostObjectsAllowed(int(SETTINGS.ARE_HOST_OBJECTS_ALLOWED))
-        if SETTINGS.STATUS_BAR_ENABLED is not None:
-            settings.put_IsStatusBarEnabled(int(SETTINGS.STATUS_BAR_ENABLED))
-        if SETTINGS.ZOOM_CONTROL_ENABLED is not None:
-            settings.put_IsZoomControlEnabled(int(SETTINGS.ZOOM_CONTROL_ENABLED))
-        if SETTINGS.USER_AGENT is not None:
-            settings.put_UserAgent(SETTINGS.USER_AGENT)  # ICoreWebView2Settings2
-        if SETTINGS.BROWSER_ACCELERATOR_KEYS_ENABLED is not None:
-            settings.put_AreBrowserAcceleratorKeysEnabled(SETTINGS.BROWSER_ACCELERATOR_KEYS_ENABLED)  # ICoreWebView2Settings3
-        if SETTINGS.PASSWORD_AUTOSAVE_ENABLED is not None:
-            settings.put_IsPasswordAutosaveEnabled(SETTINGS.PASSWORD_AUTOSAVE_ENABLED)  # ICoreWebView2Settings4
-        if SETTINGS.GENERAL_AUTOFILL_ENABLED is not None:
-            settings.put_IsGeneralAutofillEnabled(SETTINGS.GENERAL_AUTOFILL_ENABLED)  # ICoreWebView2Settings4
-        if SETTINGS.PINCH_ZOOM_ENABLED is not None:
-            settings.put_IsPinchZoomEnabled(SETTINGS.PINCH_ZOOM_ENABLED)  # ICoreWebView2Settings5
-        if SETTINGS.SWIPE_NAVIGATION_ENABLED is not None:
-            settings.put_IsSwipeNavigationEnabled(SETTINGS.SWIPE_NAVIGATION_ENABLED)  # ICoreWebView2Settings6
-
-        webview.add_WebMessageReceived(
-            WebMessageReceivedEventHandler(self._on_web_message_received).interface()
-        )
-
-        if self._init_js:
-            # The script will be executed after the global object has been created but
-            # before the HTML has been parsed and scripts included from the HTML will run.
-            # THIS IS EXECUTED ALSO IN EVERY (I)FRAME
-            webview.AddScriptToExecuteOnDocumentCreated(self._init_js, None)
-
-        for evt in self._init_events:
-            self._register_event(evt)
-
-        for vhost in self._init_vhosts:
-            self._webview.SetVirtualHostNameToFolderMapping(*vhost)
-
-        if self._init_muted:
-            self._webview.put_IsMuted(TRUE)
-
-        if self._init_focus:
-            self._controller.MoveFocus(0)
-
-        self.webview_ready = True
-        self.emit(EVENT.WEBVIEW_READY)
-
-        # If both URL and HTML are specified, HTML takes precedence
-        if self._html:
-            webview.NavigateToString(self._html)
-        elif self._url:
-            webview.Navigate(self._url)
-        else:
-            webview.NavigateToString(DEFAULT_HTML)
-
-        if self._init_suspended:
-            self._webview.TrySuspend(None)
-
-    ########################################
     # ICoreWebView2WebMessageReceivedEventArgs2
     ########################################
-    def _on_web_message_received(self, sender, args):
+    def _on_web_message_received_internal(self, sender, args):
         data = json.loads(args.get_WebMessageAsJson())
-
-        if data[0] == 'files_dropped':
-            additionalObjects = args.get_AdditionalObjects()
-            files = [additionalObjects.GetValueAtIndex(i).get_Path() for i in range(additionalObjects.get_Count())]
-            self._on_files_dropped(files, data[1])
-        else:
+        try:
             uid, func, args = data
             if func in self._expose_callbacks:
                 res = self._expose_callbacks[func](*args)
                 if res is not None:
-                    self._webview.PostWebMessageAsJson(json.dumps([id, res]))
-
-        self.emit(EVENT.WEB_MESSAGE_RECEIVED, data)
-
-    ########################################
-    # ICoreWebView2AcceleratorKeyPressedEventArgs
-    ########################################
-    def _on_accelerator_key_pressed(self, sender, args):
-        self.emit(EVENT.ACCELERATOR_KEY_PRESSED, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_contains_fullscreen_element_changed(self, sender, args):
-        self.emit(EVENT.CONTAINS_FULLSCREEN_ELEMENT_CHANGED, args)
-
-    ########################################
-    # Earliest moment when JS can be injected
-    # ICoreWebView2ContentLoadingEventArgs
-    ########################################
-    def _on_content_loading(self, sender, args):
-        self.emit(EVENT.CONTENT_LOADING, args)
-
-    ########################################
-    # ICoreWebView2ContextMenuRequestedEventArgs
-    ########################################
-    def _on_context_menu_requested(self, sender, args):
-        self.emit(EVENT.CONTEXT_MENU_REQUESTED, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_document_title_changed(self, sender, args):
-        self.emit(EVENT.DOCUMENT_TITLE_CHANGED, args)
-
-    ########################################
-    # ICoreWebView2DOMContentLoadedEventArgs
-    ########################################
-    def _on_dom_content_loaded(self, sender, args):
-        self.emit(EVENT.DOM_CONTENT_LOADED, args)
-
-    ########################################
-    # ICoreWebView2DownloadStartingEventArgs
-    ########################################
-    def _on_download_starting(self, sender, args):
-        self.emit(EVENT.DOWNLOAD_STARTING, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_favicon_changed(self, sender, args):
-        self.emit(EVENT.FAVICON_CHANGED, args)
+                    self._webview.PostWebMessageAsJson(json.dumps([uid, res]))
+        except:
+            pass
 
     ########################################
     #
     ########################################
-    def _on_files_dropped(self, files, target_id):
-        self.emit(EVENT.FILES_DROPPED, files, target_id)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_focus_lost(self, sender, args):
-        self.emit(EVENT.FOCUS_LOST, args)
-
-    ########################################
-    # ICoreWebView2FrameCreatedEventArgs -> Frame(args.get_Frame().QueryInterface(ICoreWebView2Frame7))
-    ########################################
-    def _on_frame_created(self, sender, args):
-        self.emit(EVENT.FRAME_CREATED, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_history_changed(self,  sender, args):
-        self.emit(EVENT.HISTORY_CHANGED, args)
-
-    ########################################
-    # ICoreWebView2NavigationCompletedEventArgs
-    ########################################
-    def _on_navigation_completed(self, sender, args):
-        self.emit(EVENT.NAVIGATION_COMPLETED, args)
-
-    ########################################
-    # ICoreWebView2NavigationStartingEventArgs
-    ########################################
-    def _on_navigation_starting(self, sender, args):
-        self.emit(EVENT.NAVIGATION_STARTING, args)
-
-    ########################################
-    # ICoreWebView2NewWindowRequestedEventArgs
-    ########################################
-    def _on_new_window_requested(self, sender, args):
-        self.emit(EVENT.NEW_WINDOW_REQUESTED, args)
-
-    ########################################
-    # ICoreWebView2PermissionRequestedEventArgs
-    ########################################
-    def _on_permission_requested(self, sender, args):
-        self.emit(EVENT.PERMISSION_REQUESTED, args)
-
-    ########################################
-    # ICoreWebView2SourceChangedEventArgs -> .get_IsNewDocument()
-    ########################################
-    def _on_source_changed(self, sender, args):
-        self.emit(EVENT.SOURCE_CHANGED, args)
-
-    ########################################
-    # IUnknown
-    ########################################
-    def _on_status_bar_text_changed(self, sender, args):
-        self.emit(EVENT.STATUS_BAR_TEXT_CHANGED, args)
-
-    ########################################
-    # ICoreWebView2WebResourceRequestedEventArgs
-    ########################################
-    def _on_web_resource_requested(self, sender, args):
-        self.emit(EVENT.WEB_RESOURCE_REQUESTED, args)
-
-    ########################################
-    # ICoreWebView2WebResourceResponseReceivedEventArgs
-    ########################################
-    def _on_web_resource_response_received(self, sender, args):
-        self.emit(EVENT.WEB_RESOURCE_RESPONSE_RECEIVED, args)
-
-    ########################################
-    # https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2_22?view=webview2-1.0.3967.48#addwebresourcerequestedfilterwithrequestsourcekinds
-    ########################################
-    def add_web_resource_requested_filter_with_request_source_kinds(self, uri: str, context: int, kinds: int):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-        self._webview.AddWebResourceRequestedFilterWithRequestSourceKinds(uri, context, kinds)
+    def add_web_resource_requested_filter(self,
+        uri: str,
+        context: int = WEB_RESOURCE_CONTEXT.ALL,
+        kinds: int = WEB_RESOURCE_REQUEST_SOURCE_KINDS.DOCUMENT
+    ):
+        if self._webview:
+            self._webview.AddWebResourceRequestedFilterWithRequestSourceKinds(uri, context, kinds)
+        else:
+            self._init_web_resource_filters.append((uri, context, kinds))
 
     ########################################
     #
     ########################################
-    def remove_web_resource_requested_filter_with_request_source_kinds(self, uri: str, context: int, kinds: int):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-        self._webview.RemoveWebResourceRequestedFilterWithRequestSourceKinds(uri, context, kinds)
+    def remove_web_resource_requested_filter(self, uri: str, context: int, kinds: int):
+        self.webview.RemoveWebResourceRequestedFilterWithRequestSourceKinds(uri, context, kinds)
 
     ########################################
     #
@@ -1060,9 +1252,7 @@ class WebView2:
                 AddScriptToExecuteOnDocumentCreatedCompletedHandler(callback).interface() if callback else None
             )
         else:
-            if not js.endswith(';'):
-                js += ';'
-            self._init_js += js
+            self._init_scripts.append(js)
 
     ########################################
     #
@@ -1072,23 +1262,10 @@ class WebView2:
             self._webview.RemoveScriptToExecuteOnDocumentCreated(script_id)
 
     ########################################
-    #
+    # was: capture
     ########################################
-    def profile_apply_theme(self, preferred_color_scheme):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        webview_profile = self._webview.get_Profile().QueryInterface(ICoreWebView2Profile7)
-        webview_profile.put_PreferredColorScheme(preferred_color_scheme)
-
-    ########################################
-    #
-    ########################################
-    def capture(self, image_format, istream, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.CapturePreview(
+    def capture_preview(self, image_format, istream, callback = None):
+        self.webview.CapturePreview(
             image_format,
             istream,
             CapturePreviewCompletedHandler(callback).interface() if callback else None
@@ -1097,11 +1274,16 @@ class WebView2:
     ########################################
     #
     ########################################
-    def execute_js(self, js, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
+    def clear_server_certificate_error_actions(self, callback = None):
+        self.webview.ClearServerCertificateErrorActions(
+            ClearServerCertificateErrorActionsCompletedHandler(callback).interface() if callback else None
+        )
 
-        self._webview.ExecuteScript(
+    ########################################
+    #
+    ########################################
+    def execute_js(self, js, callback = None):
+        self.webview.ExecuteScript(
             js,
             ExecuteScriptCompletedHandler(callback).interface() if callback else None
         )
@@ -1110,10 +1292,7 @@ class WebView2:
     #
     ########################################
     def execute_js_with_result(self, js, callback):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.ExecuteScriptWithResult(
+        self.webview.ExecuteScriptWithResult(
             js,
             ExecuteScriptWithResultCompletedHandler(callback).interface()
         )
@@ -1135,34 +1314,31 @@ class WebView2:
             del self._expose_callbacks[func_name]
 
         self._expose_callbacks[func_name] = _on_resolve
-        self._webview.ExecuteScript(f'chrome.webview.api._resolve("{func_name}", function(){{return {js}}});', None)
+        self._webview.ExecuteScript(f'python.__resolve("{func_name}", function(){{return {js}}});', None)
 
     ########################################
     #
     ########################################
     def expose(self, function_name, callback, timeout_ms = 0xFFFFFFFF, return_result = True):
         self._expose_callbacks[function_name] = callback
-        js = f'chrome.webview.api._expose("{function_name}", [], {timeout_ms}, {int(return_result)});'
+        js = f'python.__expose("{function_name}", [], {timeout_ms}, {int(return_result)});'
         if self._webview:
             self._webview.ExecuteScript(js, None)
         else:
-            self._init_js += js
+            self._init_scripts.append(js)
 
     ########################################
     #
     ########################################
     def unexpose(self, function_name):
         del self._expose_callbacks[function_name]
-        self._webview.ExecuteScript(f'delete chrome.webview.api.{function_name}', None)
+        self._webview.ExecuteScript(f'delete python.{function_name}', None)
 
     ########################################
     #
     ########################################
     def delete_all_cookies(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_CookieManager().DeleteAllCookies()
+        self.webview.get_CookieManager().DeleteAllCookies()
 
     ########################################
     #
@@ -1180,10 +1356,7 @@ class WebView2:
     # Return a list of all the cookies set for the current website
     ########################################
     def get_cookies(self, callback):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_CookieManager().GetCookies(
+        self.webview.get_CookieManager().GetCookies(
             self._webview.get_Source(),
             GetCookiesCompletedHandler(callback).interface()
         )
@@ -1192,77 +1365,49 @@ class WebView2:
     #
     ########################################
     def get_document_title(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return self._webview.get_DocumentTitle()
+        return self.webview.get_DocumentTitle()
 
     ########################################
-    #
+    # was: get_favicon_stream
     ########################################
-    def get_favicon_stream(self, image_format, callback):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        handler = GetFaviconCompletedHandler(callback)
-        self._webview.GetFavicon(
+    def get_favicon(self, image_format, callback):
+        self.webview.GetFavicon(
             image_format,
-            handler.interface()
+            GetFaviconCompletedHandler(callback).interface()
         )
 
     ########################################
-    #
+    # was: get_favicon_url
     ########################################
-    def get_favicon_url(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return self._webview.get_FaviconUri()
+    def get_favicon_uri(self):
+        return self.webview.get_FaviconUri()
 
     ########################################
     #
     ########################################
     def get_find(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return self._webview.get_Find()
-
-    ########################################
-    #
-    ########################################
-    def get_settings(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return self._webview.get_Settings().QueryInterface(ICoreWebView2Settings6)
+        return self.webview.get_Find()
 
     ########################################
     #
     ########################################
     def get_status_bar_text(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return self._webview.get_StatusBarText()
+        return self.webview.get_StatusBarText()
 
     ########################################
-    #
+    # was: get_url
     ########################################
-    def get_url(self):
+    def get_source(self):
         if self._webview:
             return self._webview.get_Source()
         else:
             return self._url
 
     ########################################
-    #
+    # was: get_is_playing_audio
     ########################################
-    def get_is_playing_audio(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return bool(self._webview.get_IsDocumentPlayingAudio())
+    def get_is_document_playing_audio(self):
+        return bool(self.webview.get_IsDocumentPlayingAudio())
 
     ########################################
     #
@@ -1286,44 +1431,32 @@ class WebView2:
     #
     ########################################
     def get_is_suspended(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        return bool(self._webview.get_IsSuspended())
+        return bool(self.webview.get_IsSuspended())
 
     ########################################
     #
     ########################################
     def go_back(self, num_pages = 1):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
         for i in range(num_pages):
-            self._webview.GoBack()
+            self.webview.GoBack()
 
     ########################################
     #
     ########################################
     def go_forward(self, num_pages = 1):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
         for i in range(num_pages):
-            self._webview.GoForward()
+            self.webview.GoForward()
 
     ########################################
-    #
+    # was: load_html
     ########################################
-    def load_html(self, html):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.NavigateToString(html)
+    def navigate_to_string(self, html):
+        self.webview.NavigateToString(html)
 
     ########################################
-    #
+    # was: load_url
     ########################################
-    def load_url(self, url):
+    def navigate(self, url):
         if self._webview is None:
             self._url = url
             return
@@ -1331,31 +1464,25 @@ class WebView2:
         self._webview.Navigate(url)
 
     ########################################
-    #
+    # was: open_dev_tools
     ########################################
-    def open_dev_tools(self):
+    def open_dev_tools_window(self):
         if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.OpenDevToolsWindow()
+            self._init_devtools = True
+        else:
+            self._webview.OpenDevToolsWindow()
 
     ########################################
-    #
+    # was: open_task_manager
     ########################################
-    def open_task_manager(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.OpenTaskManagerWindow()
+    def open_task_manager_window(self):
+        self.webview.OpenTaskManagerWindow()
 
     ########################################
     #
     ########################################
     def print(self, printSettings = None, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.Print(
+        self.webview.Print(
             printSettings,
             PrintCompletedHandler(callback).interface() if callback else None
         )
@@ -1363,11 +1490,8 @@ class WebView2:
     ########################################
     #
     ########################################
-    def print_to_pdf(self, pdf_file, printSettings = None, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.PrintToPdf(
+    def print_to_pdf(self, pdf_file: str, printSettings = None, callback = None):
+        self.webview.PrintToPdf(
             pdf_file,
             printSettings,
             PrintToPdfCompletedHandler(callback).interface() if callback else None
@@ -1376,126 +1500,30 @@ class WebView2:
     ########################################
     #
     ########################################
+    def print_to_pdf_stream(self, printSettings = None, callback = None):
+        self.webview.PrintToPdfStream(
+            printSettings,
+            PrintToPdfStreamCompletedHandler(callback).interface() if callback else None
+        )
+
+    ########################################
+    #
+    ########################################
     def show_print_ui(self, dialog_kind = PRINT_DIALOG_KIND.BROWSER):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.ShowPrintUI(dialog_kind)
-
-    ########################################
-    #
-    ########################################
-    def profile_add_browser_extension(self, extension_folder, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile7).AddBrowserExtension(
-            extension_folder,
-            AddBrowserExtensionCompletedHandler(callback).interface() if callback else None
-        )
-
-    ########################################
-    #
-    ########################################
-    def profile_clear_browsing_data(self, kinds, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile2).ClearBrowsingData(
-            kinds,
-            ClearBrowsingDataCompletedHandler(callback).interface() if callback else None
-        )
-
-    ########################################
-    #
-    ########################################
-    def profile_clear_browsing_data_all(self, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile2).ClearBrowsingDataAll(
-            ClearBrowsingDataCompletedHandler(callback).interface() if callback else None
-        )
-
-    ########################################
-    #
-    ########################################
-    def profile_enable_browser_extension(self, extension_id, is_enabled, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        ########################################
-        #
-        ########################################
-        def _on_browser_extensions_received(error_code, args):
-            found = False
-            if error_code == 0:
-                for i in range(args.get_Count()):
-                    ex = args.GetValueAtIndex(i)
-                    if ex.get_Id() == extension_id:
-                        ex.Enable(int(is_enabled), BrowserExtensionEnableCompletedHandler(callback).interface() if callback else None)
-                        found = True
-                        break
-            if callback and not found:
-                callback(-1)
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile7).GetBrowserExtensions(
-            GetBrowserExtensionsCompletedHandler(_on_browser_extensions_received).interface()
-        )
-
-    ########################################
-    #
-    ########################################
-    def profile_get_browser_extensions(self, callback):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile7).GetBrowserExtensions(
-            GetBrowserExtensionsCompletedHandler(callback).interface()
-        )
-
-    ########################################
-    #
-    ########################################
-    def profile_remove_browser_extension(self, extension_id, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        ########################################
-        #
-        ########################################
-        def _on_browser_extensions_received(error_code, args):
-            found = False
-            if error_code == 0:
-                for i in range(args.get_Count()):
-                    ex = args.GetValueAtIndex(i)
-                    if ex.get_Id() == extension_id:
-                        ex.Remove(BrowserExtensionRemoveCompletedHandler(callback).interface() if callback else None)
-                        found = True
-                        break
-
-            if callback and not found:
-                callback(-1)
-
-        self._webview.get_Profile().QueryInterface(ICoreWebView2Profile7).GetBrowserExtensions(
-             GetBrowserExtensionsCompletedHandler(_on_browser_extensions_received).interface()
-        )
+        self.webview.ShowPrintUI(dialog_kind)
 
     ########################################
     #
     ########################################
     def reload(self):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-
-        self._webview.Reload()
+        self.webview.Reload()
 
     ########################################
-    #
+    # was: set_focus
     ########################################
-    def set_focus(self):
+    def move_focus(self, reason = 0):
         if self._controller:
-            self._controller.MoveFocus(0)
+            self._controller.MoveFocus(reason)
         else:
             self._init_focus = True
 
@@ -1509,9 +1537,9 @@ class WebView2:
             self._init_vhosts.append((host_name, folder_path, access_kind))
 
     ########################################
-    #
+    # was: set_visible
     ########################################
-    def set_visible(self, is_visible, suspend = False):
+    def put_is_visible(self, is_visible, suspend = False):
         if self._controller:
             self._controller.put_IsVisible(int(is_visible))
             if not is_visible and suspend:
@@ -1520,6 +1548,14 @@ class WebView2:
             self._init_hidden = not is_visible
             if not is_visible and suspend:
                 self._init_suspended = True
+
+    ########################################
+    # was: set_visible
+    ########################################
+    def try_suspend(self, callback = None):
+        self.webview.TrySuspend(
+            TrySuspendCompletedHandler(callback).interface() if callback else None
+        )
 
     ########################################
     #
@@ -1550,8 +1586,6 @@ class WebView2:
     #
     ########################################
     def show_save_as_ui(self, callback = None):
-        if self._webview is None:
-            raise WebviewNotReadyException()
-        self._webview.ShowSaveAsUI(
+        self.webview.ShowSaveAsUI(
             ShowSaveAsUICompletedHandler(callback).interface() if callback else None
         )

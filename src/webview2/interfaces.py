@@ -1,12 +1,14 @@
 from ctypes import *
 from ctypes.wintypes import *
 
-from .comtypes import IUnknown, GUID, COMObject, COMMETHOD, HRESULT  #, IStream
-from .comtypes.automation import VARIANT, IDispatch, VT_DISPATCH
-from .comtypes.istream import IStream
+from comtypes_min import IUnknown, GUID, COMObject, COMMETHOD, HRESULT
+from comtypes_min.automation import VARIANT, IDispatch, VT_DISPATCH
+from comtypes_min.lib.istream import *
+
+TRUE = 1
+FALSE = 0
 
 INT64 = c_int64
-
 UINT32 = c_uint32
 UINT64 = c_uint64
 
@@ -29,35 +31,21 @@ class COREWEBVIEW2_PHYSICAL_KEY_STATUS(Structure):
         ('IsKeyReleased', BOOL),
     ]
 
+class COREWEBVIEW2_COLOR(Structure):
+    _fields_ = [
+        ('A', BYTE),
+        ('R', BYTE),
+        ('G', BYTE),
+        ('B', BYTE),
+    ]
+
 ########################################
 # COM Classes
 ########################################
 
 # Referenced but not implemented (yet)
 ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler = LPVOID
-ICoreWebView2FindActiveMatchIndexChangedEventHandler = LPVOID
-ICoreWebView2FindMatchCountChangedEventHandler = LPVOID
-ICoreWebView2FindStartCompletedHandler = LPVOID
-ICoreWebView2FrameDestroyedEventHandler = LPVOID
-ICoreWebView2IsDocumentPlayingAudioChangedEventHandler = LPVOID
-ICoreWebView2IsMutedChangedEventHandler = LPVOID
-ICoreWebView2MoveFocusRequestedEventHandler = LPVOID
-ICoreWebView2NewBrowserVersionAvailableEventHandler = LPVOID
-ICoreWebView2PrintToPdfStreamCompletedHandler = LPVOID
-ICoreWebView2ProcessFailedEventHandler = LPVOID
-ICoreWebView2SaveAsUIShowingEventHandler = LPVOID
-ICoreWebView2ScriptDialogOpeningEventHandler = LPVOID
-ICoreWebView2TrySuspendCompletedHandler = LPVOID
-ICoreWebView2WindowFeatures = LPVOID
-ICoreWebView2ZoomFactorChangedEventHandler = LPVOID
-
-ICoreWebView2ProfileDeletedEventHandler = LPVOID
-ICoreWebView2ClientCertificateRequestedEventHandler = LPVOID
-ICoreWebView2NotificationReceivedEventHandler = LPVOID
-ICoreWebView2FramePermissionRequestedEventHandler = LPVOID
-ICoreWebView2FrameScreenCaptureStartingEventHandler = LPVOID
-ICoreWebView2FileSystemHandle = LPVOID
-
+ICoreWebView2PointerInfo = LPVOID
 
 class ICoreWebView2(IUnknown):
     _case_insensitive_ = True
@@ -99,62 +87,17 @@ class ICoreWebView2_8(ICoreWebView2_7):
     _iid_ = GUID('{E9632730-6E1E-43AB-B7B8-7B2C9E62E094}')
     _idlflags_ = []
 
-#class ICoreWebView2_9(ICoreWebView2_8):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{4d7b2eab-9fdc-468d-b998-a9260b5ed651}')
-#    _idlflags_ = []
+class ICoreWebView2_9(ICoreWebView2_8):
+    _case_insensitive_ = True
+    _iid_ = GUID('{4d7b2eab-9fdc-468d-b998-a9260b5ed651}')
+    _idlflags_ = []
 
-#MIDL_INTERFACE("4d7b2eab-9fdc-468d-b998-a9260b5ed651")
-#ICoreWebView2_9 : public ICoreWebView2_8
-#{
-#public:
-#    virtual HRESULT STDMETHODCALLTYPE add_IsDefaultDownloadDialogOpenChanged(
-#        /* [in] */ ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler *handler,
-#        /* [out] */ EventRegistrationToken *token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE remove_IsDefaultDownloadDialogOpenChanged(
-#        /* [in] */ EventRegistrationToken token) = 0;
-#
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsDefaultDownloadDialogOpen(
-#        /* [retval][out] */ BOOL *value) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE OpenDefaultDownloadDialog( void) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE CloseDefaultDownloadDialog( void) = 0;
-#
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_DefaultDownloadDialogCornerAlignment(
-#        /* [retval][out] */ COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_DefaultDownloadDialogCornerAlignment(
-#        /* [in] */ COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT value) = 0;
-#
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_DefaultDownloadDialogMargin(
-#        /* [retval][out] */ POINT *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_DefaultDownloadDialogMargin(
-#        /* [in] */ POINT value) = 0;
-#
-#};
+class ICoreWebView2_10(ICoreWebView2_9):
+    _case_insensitive_ = True
+    _iid_ = GUID('{b1690564-6f5a-4983-8e48-31d1143fecdb}')
+    _idlflags_ = []
 
-#class ICoreWebView2_10(ICoreWebView2_9):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{b1690564-6f5a-4983-8e48-31d1143fecdb}')
-#    _idlflags_ = []
-
-#MIDL_INTERFACE("b1690564-6f5a-4983-8e48-31d1143fecdb")
-#ICoreWebView2_10 : public ICoreWebView2_9
-#{
-#public:
-#    virtual HRESULT STDMETHODCALLTYPE add_BasicAuthenticationRequested(
-#        /* [in] */ ICoreWebView2BasicAuthenticationRequestedEventHandler *eventHandler,
-#        /* [out] */ EventRegistrationToken *token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE remove_BasicAuthenticationRequested(
-#        /* [in] */ EventRegistrationToken token) = 0;
-#
-#};
-
-class ICoreWebView2_11(ICoreWebView2_8):
+class ICoreWebView2_11(ICoreWebView2_10):
     _case_insensitive_ = True
     _iid_ = GUID('{0be78e56-c193-4051-b943-23b460c08bdb}')
     _idlflags_ = []
@@ -169,28 +112,12 @@ class ICoreWebView2_13(ICoreWebView2_12):
     _iid_ = GUID('{f75f09a8-667e-4983-88d6-c8773f315e84}')
     _idlflags_ = []
 
-#class ICoreWebView2_14(ICoreWebView2_13):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{6daa4f10-4a90-4753-8898-77c5df534165}')
-#    _idlflags_ = []
+class ICoreWebView2_14(ICoreWebView2_13):
+    _case_insensitive_ = True
+    _iid_ = GUID('{6daa4f10-4a90-4753-8898-77c5df534165}')
+    _idlflags_ = []
 
-#MIDL_INTERFACE("6daa4f10-4a90-4753-8898-77c5df534165")
-#ICoreWebView2_14 : public ICoreWebView2_13
-#{
-#public:
-#    virtual HRESULT STDMETHODCALLTYPE add_ServerCertificateErrorDetected(
-#        /* [in] */ ICoreWebView2ServerCertificateErrorDetectedEventHandler *eventHandler,
-#        /* [out] */ EventRegistrationToken *token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE remove_ServerCertificateErrorDetected(
-#        /* [in] */ EventRegistrationToken token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE ClearServerCertificateErrorActions(
-#        /* [in] */ ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler *handler) = 0;
-#
-#};
-
-class ICoreWebView2_15(ICoreWebView2_13):
+class ICoreWebView2_15(ICoreWebView2_14):
     _case_insensitive_ = True
     _iid_ = GUID('{517B2D1D-7DAE-4A66-A4F4-10352FFB9518}')
     _idlflags_ = []
@@ -205,32 +132,17 @@ class ICoreWebView2_17(ICoreWebView2_16):
     _iid_ = GUID('{702e75d4-fd44-434d-9d70-1a68a6b1192a}')
     _idlflags_ = []
 
-#MIDL_INTERFACE("7a626017-28be-49b2-b865-3ba2b3522d90")
-#ICoreWebView2_18 : public ICoreWebView2_17
-#{
-#public:
-#    virtual HRESULT STDMETHODCALLTYPE add_LaunchingExternalUriScheme(
-#        /* [in] */ ICoreWebView2LaunchingExternalUriSchemeEventHandler *eventHandler,
-#        /* [out] */ EventRegistrationToken *token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE remove_LaunchingExternalUriScheme(
-#        /* [in] */ EventRegistrationToken token) = 0;
-#
-#};
-#
-#MIDL_INTERFACE("6921f954-79b0-437f-a997-c85811897c68")
-#ICoreWebView2_19 : public ICoreWebView2_18
-#{
-#public:
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_MemoryUsageTargetLevel(
-#        /* [retval][out] */ COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_MemoryUsageTargetLevel(
-#        /* [in] */ COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL value) = 0;
-#
-#}
+class ICoreWebView2_18(ICoreWebView2_17):
+    _case_insensitive_ = True
+    _iid_ = GUID('{7a626017-28be-49b2-b865-3ba2b3522d90}')
+    _idlflags_ = []
 
-class ICoreWebView2_20(ICoreWebView2_17):
+class ICoreWebView2_19(ICoreWebView2_18):
+    _case_insensitive_ = True
+    _iid_ = GUID('{7a626017-28be-49b2-b865-3ba2b3522d90}')
+    _idlflags_ = []
+
+class ICoreWebView2_20(ICoreWebView2_19):
     _case_insensitive_ = True
     _iid_ = GUID('{b4bc1926-7305-11ee-b962-0242ac120002}')
     _idlflags_ = []
@@ -260,35 +172,24 @@ class ICoreWebView2_25(ICoreWebView2_24):
     _iid_ = GUID('{b5a86092-df50-5b4f-a17b-6c8f8b40b771}')
     _idlflags_ = []
 
-#    MIDL_INTERFACE("806268b8-f897-5685-88e5-c45fca0b1a48")
-#    ICoreWebView2_26 : public ICoreWebView2_25
-#    {
-#    public:
-#        virtual HRESULT STDMETHODCALLTYPE add_SaveFileSecurityCheckStarting(
-#            /* [in] */ ICoreWebView2SaveFileSecurityCheckStartingEventHandler *eventHandler,
-#            /* [out] */ EventRegistrationToken *token) = 0;
-#
-#        virtual HRESULT STDMETHODCALLTYPE remove_SaveFileSecurityCheckStarting(
-#            /* [in] */ EventRegistrationToken token) = 0;
-#
-#    };
+class ICoreWebView2_26(ICoreWebView2_25):
+    _case_insensitive_ = True
+    _iid_ = GUID('{806268b8-f897-5685-88e5-c45fca0b1a48}')
+    _idlflags_ = []
 
-#    MIDL_INTERFACE("00fbe33b-8c07-517c-aa23-0ddd4b5f6fa0")
-#    ICoreWebView2_27 : public ICoreWebView2_26
-#    {
-#    public:
-#        virtual HRESULT STDMETHODCALLTYPE add_ScreenCaptureStarting(
-#            /* [in] */ ICoreWebView2ScreenCaptureStartingEventHandler *eventHandler,
-#            /* [out] */ EventRegistrationToken *token) = 0;
-#
-#        virtual HRESULT STDMETHODCALLTYPE remove_ScreenCaptureStarting(
-#            /* [in] */ EventRegistrationToken token) = 0;
-#
-#    };
+class ICoreWebView2_27(ICoreWebView2_26):
+    _case_insensitive_ = True
+    _iid_ = GUID('{00fbe33b-8c07-517c-aa23-0ddd4b5f6fa0}')
+    _idlflags_ = []
 
-class ICoreWebView2_28(ICoreWebView2_25):
+class ICoreWebView2_28(ICoreWebView2_27):
     _case_insensitive_ = True
     _iid_ = GUID('{62e50381-5bf5-51a8-aae0-f20a3a9c8a90}')
+    _idlflags_ = []
+
+class ICoreWebView2_29(ICoreWebView2_28):
+    _case_insensitive_ = True
+    _iid_ = GUID('{650f917e-cc16-5c8c-9287-b0bbc8a4ab2c}')
     _idlflags_ = []
 
 class ICoreWebView2AcceleratorKeyPressedEventArgs(IUnknown):
@@ -304,6 +205,21 @@ class ICoreWebView2AcceleratorKeyPressedEventHandler(IUnknown):
 class ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{b99369f3-9b11-47b5-bc6f-8e7895fcea17}')
+    _idlflags_ = []
+
+class ICoreWebView2BasicAuthenticationRequestedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{ef05516f-d897-4f9e-b672-d8e2307a3fb0}')
+    _idlflags_ = []
+
+class ICoreWebView2BasicAuthenticationRequestedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{58b4d6c2-18d4-497e-b39b-9a96533fa278}')
+    _idlflags_ = []
+
+class ICoreWebView2BasicAuthenticationResponse(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{07023f7d-2d77-4d67-9040-6e7d428c6a40}')
     _idlflags_ = []
 
 class ICoreWebView2BrowserExtension(IUnknown):
@@ -326,6 +242,16 @@ class ICoreWebView2BrowserExtensionRemoveCompletedHandler(IUnknown):
     _iid_ = GUID('{8e41909a-9b18-4bb1-8cdf-930f467a50be}')
     _idlflags_ = []
 
+class ICoreWebView2BrowserProcessExitedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{1f00663f-af8c-4782-9cdd-dd01c52e34cb}')
+    _idlflags_ = []
+
+class ICoreWebView2BrowserProcessExitedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{fa504257-a216-4911-a860-fe8825712861}')
+    _idlflags_ = []
+
 class ICoreWebView2BytesReceivedChangedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{828e8ab6-d94c-4264-9cef-5217170d6251}')
@@ -341,9 +267,39 @@ class ICoreWebView2CapturePreviewCompletedHandler(IUnknown):
     _iid_ = GUID('{697e05e9-3d8f-45fa-96f4-8ffe1ededaf5}')
     _idlflags_ = []
 
+class ICoreWebView2Certificate(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{C5FB2FCE-1CAC-4AEE-9C79-5ED0362EAAE0}')
+    _idlflags_ = []
+
 class ICoreWebView2ClearBrowsingDataCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{e9710a06-1d1d-49b2-8234-226f35846ae5}')
+    _idlflags_ = []
+
+class ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{3b40aac6-acfe-4ffd-8211-f607b96e2d5b}')
+    _idlflags_ = []
+
+class ICoreWebView2ClientCertificate(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{e7188076-bcc3-11eb-8529-0242ac130003}')
+    _idlflags_ = []
+
+class ICoreWebView2ClientCertificateCollection(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{ef5674d2-bcc3-11eb-8529-0242ac130003}')
+    _idlflags_ = []
+
+class ICoreWebView2ClientCertificateRequestedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{bc59db28-bcc3-11eb-8529-0242ac130003}')
+    _idlflags_ = []
+
+class ICoreWebView2ClientCertificateRequestedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{d7175ba2-bcc3-11eb-8529-0242ac130003}')
     _idlflags_ = []
 
 class ICoreWebView2ContainsFullScreenElementChangedEventHandler(IUnknown):
@@ -391,12 +347,27 @@ class ICoreWebView2Controller(IUnknown):
     _iid_ = GUID('{4d00c0d1-9434-4eb6-8078-8697a560334f}')
     _idlflags_ = []
 
+class ICoreWebView2Controller2(ICoreWebView2Controller):
+    _case_insensitive_ = True
+    _iid_ = GUID('{c979903e-d4ca-4228-92eb-47ee3fa96eab}')
+    _idlflags_ = []
+
 class ICoreWebView2ControllerOptions(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{12aae616-8ccb-44ec-bcb3-eb1831881635}')
     _idlflags_ = []
 
-class ICoreWebView2ControllerOptions4(ICoreWebView2ControllerOptions):
+class ICoreWebView2ControllerOptions2(ICoreWebView2ControllerOptions):
+    _case_insensitive_ = True
+    _iid_ = GUID('{06c991d8-9e7e-11ed-a8fc-0242ac120002}')
+    _idlflags_ = []
+
+class ICoreWebView2ControllerOptions3(ICoreWebView2ControllerOptions2):
+    _case_insensitive_ = True
+    _iid_ = GUID('{b32b191a-8998-57ca-b7cb-e04617e4ce4a}')
+    _idlflags_ = []
+
+class ICoreWebView2ControllerOptions4(ICoreWebView2ControllerOptions3):
     _case_insensitive_ = True
     _iid_ = GUID('{21eb052f-ad39-555e-824a-c87b091d4d36}')
     _idlflags_ = []
@@ -491,34 +462,22 @@ class ICoreWebView2Environment2(ICoreWebView2Environment):
     _iid_ = GUID('{41f3632b-5ef4-404f-ad82-2d606c5a9a21}')
     _idlflags_ = []
 
-#MIDL_INTERFACE("80a22ae3-be7c-4ce2-afe1-5a50056cdeeb")
-#ICoreWebView2Environment3 : public ICoreWebView2Environment2
+class ICoreWebView2Environment3(ICoreWebView2Environment2):
+    _case_insensitive_ = True
+    _iid_ = GUID('{80a22ae3-be7c-4ce2-afe1-5a50056cdeeb}')
+    _idlflags_ = []
 
-#    virtual HRESULT STDMETHODCALLTYPE CreateCoreWebView2CompositionController(
-#        /* [in] */ HWND ParentWindow,
-#        /* [in] */ ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler *handler) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE CreateCoreWebView2PointerInfo(
-#        /* [retval][out] */ ICoreWebView2PointerInfo **value) = 0;
+class ICoreWebView2Environment4(ICoreWebView2Environment3):
+    _case_insensitive_ = True
+    _iid_ = GUID('{20944379-6dcf-41d6-a0a0-abc0fc50de0d}')
+    _idlflags_ = []
 
-#MIDL_INTERFACE("20944379-6dcf-41d6-a0a0-abc0fc50de0d")
-#ICoreWebView2Environment4 : public ICoreWebView2Environment3
+class ICoreWebView2Environment5(ICoreWebView2Environment4):
+    _case_insensitive_ = True
+    _iid_ = GUID('{319e423d-e0d7-4b8d-9254-ae9475de9b17}')
+    _idlflags_ = []
 
-#    virtual HRESULT STDMETHODCALLTYPE GetAutomationProviderForWindow(
-#        /* [in] */ HWND hwnd,
-#        /* [retval][out] */ IUnknown **value) = 0;
-
-#MIDL_INTERFACE("319e423d-e0d7-4b8d-9254-ae9475de9b17")
-#ICoreWebView2Environment5 : public ICoreWebView2Environment4
-
-#    virtual HRESULT STDMETHODCALLTYPE add_BrowserProcessExited(
-#        /* [in] */ ICoreWebView2BrowserProcessExitedEventHandler *eventHandler,
-#        /* [out] */ EventRegistrationToken *token) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE remove_BrowserProcessExited(
-#        /* [in] */ EventRegistrationToken token) = 0;
-
-class ICoreWebView2Environment6(ICoreWebView2Environment2):
+class ICoreWebView2Environment6(ICoreWebView2Environment5):
     _case_insensitive_ = True
     _iid_ = GUID('{e59ee362-acbd-4857-9a8e-d3644d9459a9}')
     _idlflags_ = []
@@ -553,16 +512,12 @@ class ICoreWebView2Environment12(ICoreWebView2Environment11):
     _iid_ = GUID('{f503db9b-739f-48dd-b151-fdfcf253f54e}')
     _idlflags_ = []
 
-#MIDL_INTERFACE("af641f58-72b2-11ee-b962-0242ac120002")
-#ICoreWebView2Environment13 : public ICoreWebView2Environment12
-#{
-#public:
-#    virtual HRESULT STDMETHODCALLTYPE GetProcessExtendedInfos(
-#        /* [in] */ ICoreWebView2GetProcessExtendedInfosCompletedHandler *handler) = 0;
-#
-#};
+class ICoreWebView2Environment13(ICoreWebView2Environment12):
+    _case_insensitive_ = True
+    _iid_ = GUID('{af641f58-72b2-11ee-b962-0242ac120002}')
+    _idlflags_ = []
 
-class ICoreWebView2Environment14(ICoreWebView2Environment12):
+class ICoreWebView2Environment14(ICoreWebView2Environment13):
     _case_insensitive_ = True
     _iid_ = GUID('{a5e9fad9-c875-59da-9bd7-473aa5ca1cef}')
     _idlflags_ = []
@@ -580,11 +535,6 @@ class ICoreWebView2EstimatedEndTimeChangedEventHandler(IUnknown):
 class ICoreWebView2ExecuteScriptCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{49511172-cc67-4bca-9923-137112f4c4cc}')
-    _idlflags_ = []
-
-class ICoreWebView2ScriptException(IUnknown):
-    _case_insensitive_ = True
-    _iid_ = GUID('{054DAE00-84A3-49FF-BC17-4012A90BC9FD}')
     _idlflags_ = []
 
 class ICoreWebView2ExecuteScriptResult(IUnknown):
@@ -607,14 +557,34 @@ class ICoreWebView2File(IUnknown):
     _iid_ = GUID('{f2c19559-6bc1-4583-a757-90021be9afec}')
     _idlflags_ = []
 
+class ICoreWebView2FileSystemHandle(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{c65100ac-0de2-5551-a362-23d9bd1d0e1f}')
+    _idlflags_ = []
+
 class ICoreWebView2Find(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{a3ec0f5f-ddbc-54ed-8546-af75a785b9a6}')
     _idlflags_ = []
 
+class ICoreWebView2FindActiveMatchIndexChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{0054f514-9a8e-5876-aed5-30b37f8c86a5}')
+    _idlflags_ = []
+
+class ICoreWebView2FindMatchCountChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{da0d6827-4254-5b10-a6d9-412076afc9f3}')
+    _idlflags_ = []
+
 class ICoreWebView2FindOptions(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{e82e3b2b-a4af-5bc6-94c6-18b44157a16c}')
+    _idlflags_ = []
+
+class ICoreWebView2FindStartCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{6a90ecaf-44b0-5bd9-8f07-1967e17be9fb}')
     _idlflags_ = []
 
 class ICoreWebView2FocusChangedEventHandler(IUnknown):
@@ -677,9 +647,29 @@ class ICoreWebView2FrameCreatedEventHandler(IUnknown):
     _iid_ = GUID('{38059770-9baa-11eb-a8b3-0242ac130003}')
     _idlflags_ = []
 
+class ICoreWebView2FrameDestroyedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{59dd7b4c-9baa-11eb-a8b3-0242ac130003}')
+    _idlflags_ = []
+
 class ICoreWebView2FrameDOMContentLoadedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{38d9520d-340f-4d1e-a775-43fce9753683}')
+    _idlflags_ = []
+
+class ICoreWebView2FrameInfo(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{da86b8a1-bdf3-4f11-9955-528cefa59727}')
+    _idlflags_ = []
+
+class ICoreWebView2FrameInfoCollectionIterator(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{1bf89e2d-1b2b-4629-b28f-05099b41bb03}')
+    _idlflags_ = []
+
+class ICoreWebView2FrameInfoCollection(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{8f834154-d38e-4d90-affb-6800a7272839}')
     _idlflags_ = []
 
 class ICoreWebView2FrameNameChangedEventHandler(IUnknown):
@@ -697,6 +687,16 @@ class ICoreWebView2FrameNavigationStartingEventHandler(IUnknown):
     _iid_ = GUID('{e79908bf-2d5d-4968-83db-263fea2c1da3}')
     _idlflags_ = []
 
+class ICoreWebView2FramePermissionRequestedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{845d0edd-8bd8-429b-9915-4821789f23e9}')
+    _idlflags_ = []
+
+class ICoreWebView2FrameScreenCaptureStartingEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{a6c1d8ad-bb80-59c5-895b-fba1698b9309}')
+    _idlflags_ = []
+
 class ICoreWebView2FrameWebMessageReceivedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{e371e005-6d1d-4517-934b-a8f1629c62a5}')
@@ -710,6 +710,16 @@ class ICoreWebView2GetCookiesCompletedHandler(IUnknown):
 class ICoreWebView2GetFaviconCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{a2508329-7da8-49d7-8c05-fa125e4aee8d}')
+    _idlflags_ = []
+
+class ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{38274481-a15c-4563-94cf-990edc9aeb95}')
+    _idlflags_ = []
+
+class ICoreWebView2GetProcessExtendedInfosCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{f45e55aa-3bc2-11ee-be56-0242ac120002}')
     _idlflags_ = []
 
 class ICoreWebView2HistoryChangedEventHandler(IUnknown):
@@ -732,6 +742,41 @@ class ICoreWebView2HttpResponseHeaders(IUnknown):
     _iid_ = GUID('{03c5ff5a-9b45-4a88-881c-89a9f328619c}')
     _idlflags_ = []
 
+class ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{3117da26-ae13-438d-bd46-edbeb2c4ce81}')
+    _idlflags_ = []
+
+class ICoreWebView2IsDocumentPlayingAudioChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{5def109a-2f4b-49fa-b7f6-11c39e513328}')
+    _idlflags_ = []
+
+class ICoreWebView2IsMutedChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{57d90347-cd0e-4952-a4a2-7483a2756f08}')
+    _idlflags_ = []
+
+class ICoreWebView2LaunchingExternalUriSchemeEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{07D1A6C3-7175-4BA1-9306-E593CA07E46C}')
+    _idlflags_ = []
+
+class ICoreWebView2LaunchingExternalUriSchemeEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{74f712e0-8165-43a9-a13f-0cce597e75df}')
+    _idlflags_ = []
+
+class ICoreWebView2MoveFocusRequestedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{2d6aa13b-3839-4a15-92fc-d88b3c0d9c9d}')
+    _idlflags_ = []
+
+class ICoreWebView2MoveFocusRequestedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{69035451-6dc7-4cb8-9bce-b2bd70ad289f}')
+    _idlflags_ = []
+
 class ICoreWebView2NavigationCompletedEventArgs(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{30d68b7d-20d9-4752-a9ca-ec8448fbb5c1}')
@@ -752,6 +797,11 @@ class ICoreWebView2NavigationStartingEventHandler(IUnknown):
     _iid_ = GUID('{9adbe429-f36d-432b-9ddc-f8881fbd76e3}')
     _idlflags_ = []
 
+class ICoreWebView2NewBrowserVersionAvailableEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{f9a2976e-d34e-44fc-adee-81b6b57ca914}')
+    _idlflags_ = []
+
 class ICoreWebView2NewWindowRequestedEventArgs(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{34acb11c-fc37-4418-9132-f9c21d1eafb9}')
@@ -760,6 +810,26 @@ class ICoreWebView2NewWindowRequestedEventArgs(IUnknown):
 class ICoreWebView2NewWindowRequestedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{d4c185fe-c81c-4989-97af-2d3fa7ab5651}')
+    _idlflags_ = []
+
+class ICoreWebView2Notification(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{B7434D98-6BC8-419D-9DA5-FB5A96D4DACD}')
+    _idlflags_ = []
+
+class ICoreWebView2NotificationCloseRequestedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{47c32d23-1e94-4733-85f1-d9bf4acd0974}')
+    _idlflags_ = []
+
+class ICoreWebView2NotificationReceivedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{1512DD5B-5514-4F85-886E-21C3A4C9CFE6}')
+    _idlflags_ = []
+
+class ICoreWebView2NotificationReceivedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{89c5d598-8788-423b-be97-e6e01c0f9ee3}')
     _idlflags_ = []
 
 class ICoreWebView2ObjectCollectionView(IUnknown):
@@ -777,9 +847,24 @@ class ICoreWebView2PermissionRequestedEventArgs(IUnknown):
     _iid_ = GUID('{973ae2ef-ff18-4894-8fb2-3c758f046810}')
     _idlflags_ = []
 
+class ICoreWebView2PermissionRequestedEventArgs2(ICoreWebView2PermissionRequestedEventArgs):
+    _case_insensitive_ = True
+    _iid_ = GUID('{74d7127f-9de6-4200-8734-42d6fb4ff741}')
+    _idlflags_ = []
+
 class ICoreWebView2PermissionRequestedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{15e1c6a3-c72a-4df3-91d7-d097fbec6bfd}')
+    _idlflags_ = []
+
+class ICoreWebView2PermissionSetting(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{792b6eca-5576-421c-9119-74ebb3a4ffb3}')
+    _idlflags_ = []
+
+class ICoreWebView2PermissionSettingCollectionView(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{f5596f62-3de5-47b1-91e8-a4104b596b96}')
     _idlflags_ = []
 
 class ICoreWebView2PrintCompletedHandler(IUnknown):
@@ -792,9 +877,39 @@ class ICoreWebView2PrintSettings(IUnknown):
     _iid_ = GUID('{377f3721-c74e-48ca-8db1-df68e51d60e2}')
     _idlflags_ = []
 
+class ICoreWebView2PrintSettings2(ICoreWebView2PrintSettings):
+    _case_insensitive_ = True
+    _iid_ = GUID('{CA7F0E1F-3484-41D1-8C1A-65CD44A63F8D}')
+    _idlflags_ = []
+
 class ICoreWebView2PrintToPdfCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{ccf1ef04-fd8e-4d5f-b2de-0983e41b8c36}')
+    _idlflags_ = []
+
+class ICoreWebView2PrintToPdfStreamCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{4c9f8229-8f93-444f-a711-2c0dfd6359d5}')
+    _idlflags_ = []
+
+class ICoreWebView2ProcessExtendedInfo(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{af4c4c2e-45db-11ee-be56-0242ac120002}')
+    _idlflags_ = []
+
+class ICoreWebView2ProcessExtendedInfoCollection(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{32efa696-407a-11ee-be56-0242ac120002}')
+    _idlflags_ = []
+
+class ICoreWebView2ProcessFailedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{8155a9a4-1474-4a86-8cae-151b0fa6b8ca}')
+    _idlflags_ = []
+
+class ICoreWebView2ProcessFailedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{79e0aea4-990b-42d9-aa1d-0fcc2e5bc7f1}')
     _idlflags_ = []
 
 class ICoreWebView2ProcessInfo(IUnknown):
@@ -822,57 +937,27 @@ class ICoreWebView2Profile2(ICoreWebView2Profile):
     _iid_ = GUID('{fa740d4b-5eae-4344-a8ad-74be31925397}')
     _idlflags_ = []
 
-#class ICoreWebView2Profile3(ICoreWebView2Profile2):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{b188e659-5685-4e05-bdba-fc640e0f1992}')
-#    _idlflags_ = []
+class ICoreWebView2Profile3(ICoreWebView2Profile2):
+    _case_insensitive_ = True
+    _iid_ = GUID('{b188e659-5685-4e05-bdba-fc640e0f1992}')
+    _idlflags_ = []
 
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_PreferredTrackingPreventionLevel(
-#        /* [retval][out] */ COREWEBVIEW2_TRACKING_PREVENTION_LEVEL *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_PreferredTrackingPreventionLevel(
-#        /* [in] */ COREWEBVIEW2_TRACKING_PREVENTION_LEVEL value) = 0;
+class ICoreWebView2Profile4(ICoreWebView2Profile3):
+    _case_insensitive_ = True
+    _iid_ = GUID('{8f4ae680-192e-4ec8-833a-21cfadaef628}')
+    _idlflags_ = []
 
-#class ICoreWebView2Profile4(ICoreWebView2Profile3):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{8f4ae680-192e-4ec8-833a-21cfadaef628}')
-#    _idlflags_ = []
+class ICoreWebView2Profile5(ICoreWebView2Profile4):
+    _case_insensitive_ = True
+    _iid_ = GUID('{2ee5b76e-6e80-4df2-bcd3-d4ec3340a01b}')
+    _idlflags_ = []
 
-#    virtual HRESULT STDMETHODCALLTYPE SetPermissionState(
-#        /* [in] */ COREWEBVIEW2_PERMISSION_KIND PermissionKind,
-#        /* [in] */ LPCWSTR origin,
-#        /* [in] */ COREWEBVIEW2_PERMISSION_STATE State,
-#        /* [in] */ ICoreWebView2SetPermissionStateCompletedHandler *handler) = 0;
-#
-#    virtual HRESULT STDMETHODCALLTYPE GetNonDefaultPermissionSettings(
-#        /* [in] */ ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler *handler) = 0;
+class ICoreWebView2Profile6(ICoreWebView2Profile5):
+    _case_insensitive_ = True
+    _iid_ = GUID('{BD82FA6A-1D65-4C33-B2B4-0393020CC61B}')
+    _idlflags_ = []
 
-#class ICoreWebView2Profile5(ICoreWebView2Profile4):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{2ee5b76e-6e80-4df2-bcd3-d4ec3340a01b}')
-#    _idlflags_ = []
-
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_CookieManager(
-#        /* [retval][out] */ ICoreWebView2CookieManager **value) = 0;
-
-#class ICoreWebView2Profile6(ICoreWebView2Profile5):
-#    _case_insensitive_ = True
-#    _iid_ = GUID('{BD82FA6A-1D65-4C33-B2B4-0393020CC61B}')
-#    _idlflags_ = []
-
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsPasswordAutosaveEnabled(
-#        /* [retval][out] */ BOOL *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsPasswordAutosaveEnabled(
-#        /* [in] */ BOOL value) = 0;
-#
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsGeneralAutofillEnabled(
-#        /* [retval][out] */ BOOL *value) = 0;
-#
-#    virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsGeneralAutofillEnabled(
-#        /* [in] */ BOOL value) = 0;
-
-class ICoreWebView2Profile7(ICoreWebView2Profile2):
+class ICoreWebView2Profile7(ICoreWebView2Profile6):
     _case_insensitive_ = True
     _iid_ = GUID('{7b4c7906-a1aa-4cb4-b723-db09f813d541}')
     _idlflags_ = []
@@ -887,9 +972,74 @@ class ICoreWebView2ProfileAddBrowserExtensionCompletedHandler(IUnknown):
     _iid_ = GUID('{df1aab27-82b9-4ab6-aae8-017a49398c14}')
     _idlflags_ = []
 
+class ICoreWebView2ProfileDeletedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{df35055d-772e-4dbe-b743-5fbf74a2b258}')
+    _idlflags_ = []
+
 class ICoreWebView2ProfileGetBrowserExtensionsCompletedHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{fce16a1c-f107-4601-8b75-fc4940ae25d0}')
+    _idlflags_ = []
+
+class ICoreWebView2SaveAsUIShowingEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{55902952-0e0d-5aaa-a7d0-e833cdb34f62}')
+    _idlflags_ = []
+
+class ICoreWebView2SaveAsUIShowingEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{6baa177e-3a2e-5ccf-9a13-fad676cd0522}')
+    _idlflags_ = []
+
+class ICoreWebView2SaveFileSecurityCheckStartingEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{cf4ff1d1-5a67-5660-8d63-ef699881ea65}')
+    _idlflags_ = []
+
+class ICoreWebView2SaveFileSecurityCheckStartingEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{7899576c-19e3-57c8-b7d1-55808292de57}')
+    _idlflags_ = []
+
+class ICoreWebView2ScreenCaptureStartingEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{892c03fd-aee3-5eba-a1fa-6fd2f6484b2b}')
+    _idlflags_ = []
+
+class ICoreWebView2ScreenCaptureStartingEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{e24ff05a-1db5-59d9-89f3-3c864268db4a}')
+    _idlflags_ = []
+
+class ICoreWebView2ScriptDialogOpeningEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{7390bb70-abe0-4843-9529-f143b31b03d6}')
+    _idlflags_ = []
+
+class ICoreWebView2ScriptDialogOpeningEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{ef381bf9-afa8-4e37-91c4-8ac48524bdfb}')
+    _idlflags_ = []
+
+class ICoreWebView2ScriptException(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{054DAE00-84A3-49FF-BC17-4012A90BC9FD}')
+    _idlflags_ = []
+
+class ICoreWebView2ServerCertificateErrorDetectedEventArgs(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{012193ED-7C13-48FF-969D-A84C1F432A14}')
+    _idlflags_ = []
+
+class ICoreWebView2ServerCertificateErrorDetectedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{969b3a26-d85e-4795-8199-fef57344da22}')
+    _idlflags_ = []
+
+class ICoreWebView2SetPermissionStateCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{fc77fb30-9c9e-4076-b8c7-7644a703ca1b}')
     _idlflags_ = []
 
 class ICoreWebView2Settings(IUnknown):
@@ -952,6 +1102,16 @@ class ICoreWebView2StatusBarTextChangedEventHandler(IUnknown):
     _iid_ = GUID('{a5e3b0d0-10df-4156-bfad-3b43867acac6}')
     _idlflags_ = []
 
+class ICoreWebView2StringCollection(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{f41f3f8a-bcc3-11eb-8529-0242ac130003}')
+    _idlflags_ = []
+
+class ICoreWebView2TrySuspendCompletedHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{00f206a7-9d17-4605-91f6-4e8e4de192e3}')
+    _idlflags_ = []
+
 class ICoreWebView2WebMessageReceivedEventArgs(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{0f99a40c-e962-4207-9e92-e3d542eff849}')
@@ -1010,6 +1170,16 @@ class ICoreWebView2WebResourceResponseViewGetContentCompletedHandler(IUnknown):
 class ICoreWebView2WindowCloseRequestedEventHandler(IUnknown):
     _case_insensitive_ = True
     _iid_ = GUID('{5c19e9e0-092f-486b-affa-ca8231913039}')
+    _idlflags_ = []
+
+class ICoreWebView2WindowFeatures(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{5eaf559f-b46e-4397-8860-e422f287ff1e}')
+    _idlflags_ = []
+
+class ICoreWebView2ZoomFactorChangedEventHandler(IUnknown):
+    _case_insensitive_ = True
+    _iid_ = GUID('{b52d71d6-c4df-4543-a90c-64a3e60f38cb}')
     _idlflags_ = []
 
 ########################################
@@ -1317,10 +1487,44 @@ ICoreWebView2_8._methods_ = [
         ( ['retval', 'out'], LPBOOL, 'value' )),
 ]
 
-# ICoreWebView2_9   9
-# ICoreWebView2_10  2
+ICoreWebView2_9._methods_ = [
+    COMMETHOD([], HRESULT, 'add_IsDefaultDownloadDialogOpenChanged',
+        ( ['in'], POINTER(ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
 
-ICoreWebView2_11._methods_ = [COMMETHOD([], HRESULT, '_')] * 11 + [
+    COMMETHOD([], HRESULT, 'remove_IsDefaultDownloadDialogOpenChanged',
+        ( ['in'], EventRegistrationToken, 'token' )),
+
+    COMMETHOD([], HRESULT, 'get_IsDefaultDownloadDialogOpen',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'OpenDefaultDownloadDialog'),
+
+    COMMETHOD([], HRESULT, 'CloseDefaultDownloadDialog'),
+
+    COMMETHOD([], HRESULT, 'get_DefaultDownloadDialogCornerAlignment',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT
+
+    COMMETHOD([], HRESULT, 'put_DefaultDownloadDialogCornerAlignment',
+        ( ['in'], INT, 'value' )),  # COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT
+
+    COMMETHOD([], HRESULT, 'get_DefaultDownloadDialogMargin',
+        ( ['retval', 'out'], LPPOINT, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_DefaultDownloadDialogMargin',
+        ( ['in'], POINT, 'value' )),
+]
+
+ICoreWebView2_10._methods_ = [
+    COMMETHOD([], HRESULT, 'add_BasicAuthenticationRequested',
+        ( ['in'], POINTER(ICoreWebView2BasicAuthenticationRequestedEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
+
+    COMMETHOD([], HRESULT, 'remove_BasicAuthenticationRequested',
+        ( ['in'], EventRegistrationToken, 'token' )),
+]
+
+ICoreWebView2_11._methods_ = [
     COMMETHOD([], HRESULT, 'CallDevToolsProtocolMethodForSession',
         ( ['in'], LPCWSTR, 'sessionId' ),
         ( ['in'], LPCWSTR, 'methodName' ),
@@ -1352,9 +1556,19 @@ ICoreWebView2_13._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Profile)), 'value' )),
 ]
 
-# ICoreWebView2_14
+ICoreWebView2_14._methods_ = [
+    COMMETHOD([], HRESULT, 'add_ServerCertificateErrorDetected',
+        ( ['in'], POINTER(ICoreWebView2ServerCertificateErrorDetectedEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
 
-ICoreWebView2_15._methods_ = [COMMETHOD([], HRESULT, '_')] * 3 + [
+    COMMETHOD([], HRESULT, 'remove_ServerCertificateErrorDetected',
+        ( ['in'], EventRegistrationToken, 'token' )),
+
+    COMMETHOD([], HRESULT, 'ClearServerCertificateErrorActions',
+        ( ['in'], POINTER(ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler), 'handler' )),
+]
+
+ICoreWebView2_15._methods_ = [
     COMMETHOD([], HRESULT, 'add_FaviconChanged',
         ( ['in'], POINTER(ICoreWebView2FaviconChangedEventHandler), 'eventHandler' ),
         ( ['out'], POINTER(EventRegistrationToken), 'token' )),
@@ -1386,14 +1600,28 @@ ICoreWebView2_16._methods_ = [
 ICoreWebView2_17._methods_ = [
     COMMETHOD([], HRESULT, 'PostSharedBufferToScript',
         ( ['in'], POINTER(ICoreWebView2SharedBuffer), 'sharedBuffer' ),
-        ( ['in'], INT, 'access' ),                                          # COREWEBVIEW2_SHARED_BUFFER_ACCESS
+        ( ['in'], INT, 'access' ),  # COREWEBVIEW2_SHARED_BUFFER_ACCESS
         ( ['in'], LPCWSTR, 'additionalDataAsJson' )),
 ]
 
-#ICoreWebView2_18    2
-#ICoreWebView2_19    2
+ICoreWebView2_18._methods_ = [
+    COMMETHOD([], HRESULT, 'add_LaunchingExternalUriScheme',
+        ( ['in'], POINTER(ICoreWebView2LaunchingExternalUriSchemeEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
 
-ICoreWebView2_20._methods_ = [COMMETHOD([], HRESULT, '_')] * 4 + [
+    COMMETHOD([], HRESULT, 'remove_LaunchingExternalUriScheme',
+        ( ['in'], EventRegistrationToken, 'token' )),
+]
+
+ICoreWebView2_19._methods_ = [
+    COMMETHOD([], HRESULT, 'get_MemoryUsageTargetLevel',
+        ( ['retval', 'out'], LPINT, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_MemoryUsageTargetLevel',
+        ( ['in'], INT, 'value' )),  # COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL
+]
+
+ICoreWebView2_20._methods_ = [
     COMMETHOD([], HRESULT, 'get_FrameId',
         ( ['retval', 'out'], POINTER(UINT), 'value' )),
 ]
@@ -1405,19 +1633,11 @@ ICoreWebView2_21._methods_ = [
 ]
 
 ICoreWebView2_22._methods_ = [
-#    virtual HRESULT STDMETHODCALLTYPE AddWebResourceRequestedFilterWithRequestSourceKinds(
-#        /* [in] */ LPCWSTR uri,
-#        /* [in] */ COREWEBVIEW2_WEB_RESOURCE_CONTEXT ResourceContext,
-#        /* [in] */ COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS requestSourceKinds) = 0;
     COMMETHOD([], HRESULT, 'AddWebResourceRequestedFilterWithRequestSourceKinds',
         ( ['in'], LPCWSTR, 'uri' ),
-        ( ['in'], INT, 'ResourceContext' ),                                                     # COREWEBVIEW2_WEB_RESOURCE_CONTEXT
-        ( ['in'], INT, 'requestSourceKinds' )),                                                 # COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS
+        ( ['in'], INT, 'ResourceContext' ),  # COREWEBVIEW2_WEB_RESOURCE_CONTEXT
+        ( ['in'], INT, 'requestSourceKinds' )),  # COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS
 
-#    virtual HRESULT STDMETHODCALLTYPE RemoveWebResourceRequestedFilterWithRequestSourceKinds(
-#        /* [in] */ LPCWSTR uri,
-#        /* [in] */ COREWEBVIEW2_WEB_RESOURCE_CONTEXT ResourceContext,
-#        /* [in] */ COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS requestSourceKinds) = 0;
     COMMETHOD([], HRESULT, 'RemoveWebResourceRequestedFilterWithRequestSourceKinds',
         ( ['in'], LPCWSTR, 'uri' ),
         ( ['in'], INT, 'ResourceContext' ),
@@ -1451,10 +1671,25 @@ ICoreWebView2_25._methods_ = [
         ( ['in'], POINTER(ICoreWebView2ShowSaveAsUICompletedHandler), 'handler' )),
 ]
 
-#ICoreWebView2_26   2
-#ICoreWebView2_27   2
+ICoreWebView2_26._methods_ = [
+    COMMETHOD([], HRESULT, 'add_SaveFileSecurityCheckStarting',
+        ( ['in'], POINTER(ICoreWebView2SaveFileSecurityCheckStartingEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
 
-ICoreWebView2_28._methods_ = [COMMETHOD([], HRESULT, '_')] * 4 + [
+    COMMETHOD([], HRESULT, 'remove_SaveFileSecurityCheckStarting',
+        ( ['in'], EventRegistrationToken, 'token' )),
+]
+
+ICoreWebView2_27._methods_ = [
+    COMMETHOD([], HRESULT, 'add_ScreenCaptureStarting',
+        ( ['in'], POINTER(ICoreWebView2ScreenCaptureStartingEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
+
+    COMMETHOD([], HRESULT, 'remove_ScreenCaptureStarting',
+        ( ['in'], EventRegistrationToken, 'token' )),
+]
+
+ICoreWebView2_28._methods_ = [
     COMMETHOD([], HRESULT, 'get_Find',
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Find)), 'value' )),
 ]
@@ -1489,6 +1724,46 @@ ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' ),
         ( ['in'], LPCWSTR, 'result' )),
+]
+
+ICoreWebView2BasicAuthenticationRequestedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Uri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Challenge',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'challenge' )),
+
+    COMMETHOD([], HRESULT, 'get_Response',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2BasicAuthenticationResponse)), 'response' )),
+
+    COMMETHOD([], HRESULT, 'get_Cancel',
+        ( ['retval', 'out'], LPBOOL, 'cancel' )),
+
+    COMMETHOD([], HRESULT, 'put_Cancel',
+        ( ['in'], BOOL, 'cancel' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2BasicAuthenticationRequestedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2BasicAuthenticationRequestedEventArgs), 'args' )),
+]
+
+ICoreWebView2BasicAuthenticationResponse._methods_ = [
+    COMMETHOD([], HRESULT, 'get_UserName',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'userName' )),
+
+    COMMETHOD([], HRESULT, 'put_UserName',
+        ( ['in'], LPCWSTR, 'userName' )),
+
+    COMMETHOD([], HRESULT, 'get_Password',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'password' )),
+
+    COMMETHOD([], HRESULT, 'put_Password',
+        ( ['in'], LPCWSTR, 'password' )),
 ]
 
 ICoreWebView2BrowserExtension._methods_ = [
@@ -1528,6 +1803,20 @@ ICoreWebView2BrowserExtensionRemoveCompletedHandler._methods_ = [
         ( ['in'], HRESULT, 'errorCode' )),
 ]
 
+ICoreWebView2BrowserProcessExitedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_BrowserProcessExitKind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND
+
+    COMMETHOD([], HRESULT, 'get_BrowserProcessId',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+]
+
+ICoreWebView2BrowserProcessExitedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Environment), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2BrowserProcessExitedEventArgs), 'args' )),
+]
+
 ICoreWebView2BytesReceivedChangedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2DownloadOperation), 'sender' ),
@@ -1544,9 +1833,122 @@ ICoreWebView2CapturePreviewCompletedHandler._methods_ = [
         ( ['in'], HRESULT, 'errorCode' )),
 ]
 
+ICoreWebView2Certificate._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Subject',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Issuer',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ValidFrom',
+        ( ['retval', 'out'], POINTER(DOUBLE), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ValidTo',
+        ( ['retval', 'out'], POINTER(DOUBLE), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_DerEncodedSerialNumber',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_DisplayName',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'ToPemEncoding',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'pemEncodedData' )),
+
+    COMMETHOD([], HRESULT, 'get_PemEncodedIssuerCertificateChain',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2StringCollection)), 'value' )),
+]
+
 ICoreWebView2ClearBrowsingDataCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' )),
+]
+
+ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' )),
+]
+
+ICoreWebView2ClientCertificate._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Subject',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Issuer',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ValidFrom',
+        ( ['retval', 'out'], POINTER(DOUBLE), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ValidTo',
+        ( ['retval', 'out'], POINTER(DOUBLE), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_DerEncodedSerialNumber',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_DisplayName',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'ToPemEncoding',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'pemEncodedData' )),
+
+    COMMETHOD([], HRESULT, 'get_PemEncodedIssuerCertificateChain',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2StringCollection)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Kind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_CLIENT_CERTIFICATE_KIND
+]
+
+ICoreWebView2ClientCertificateCollection._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Count',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetValueAtIndex',
+        ( ['in'], UINT32, 'index' ),
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2ClientCertificate)), 'value' )),
+]
+
+ICoreWebView2ClientCertificateRequestedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Host',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Port',
+        ( ['retval', 'out'], LPINT, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_IsProxy',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_AllowedCertificateAuthorities',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2StringCollection)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_MutuallyTrustedCertificates',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2ClientCertificateCollection)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_SelectedCertificate',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2ClientCertificate)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_SelectedCertificate',
+        ( ['in'], POINTER(ICoreWebView2ClientCertificate), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Cancel',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Cancel',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Handled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Handled',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2ClientCertificateRequestedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ClientCertificateRequestedEventArgs), 'args' )),
 ]
 
 ICoreWebView2ContainsFullScreenElementChangedEventHandler._methods_ = [
@@ -1577,7 +1979,7 @@ ICoreWebView2ContextMenuItem._methods_ = [
         ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
 
     COMMETHOD([], HRESULT, 'get_CommandId',
-        ( ['retval', 'out'], POINTER(INT), 'value' )),  # INT32
+        ( ['retval', 'out'], LPINT, 'value' )),  # INT32
 
     COMMETHOD([], HRESULT, 'get_ShortcutKeyDescription',
         ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
@@ -1682,7 +2084,7 @@ ICoreWebView2ContextMenuRequestedEventArgs._methods_ = [
         ( ['in'], INT, 'value' )),  # INT32
 
     COMMETHOD([], HRESULT, 'get_SelectedCommandId',
-        ( ['retval', 'out'], POINTER(INT), 'value' )),  # INT32
+        ( ['retval', 'out'], LPINT, 'value' )),  # INT32
 
     COMMETHOD([], HRESULT, 'put_Handled',
         ( ['in'], BOOL, 'value' )),
@@ -1775,6 +2177,14 @@ ICoreWebView2Controller._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2)), 'coreWebView2' )),
 ]
 
+ICoreWebView2Controller2._methods_ = [
+    COMMETHOD([], HRESULT, 'get_DefaultBackgroundColor',
+        ( ['retval', 'out'], POINTER(COREWEBVIEW2_COLOR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_DefaultBackgroundColor',
+        ( ['in'], COREWEBVIEW2_COLOR, 'value' )),
+]
+
 ICoreWebView2ControllerOptions._methods_ = [
     COMMETHOD([], HRESULT, 'get_ProfileName',
         ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
@@ -1789,10 +2199,23 @@ ICoreWebView2ControllerOptions._methods_ = [
         ( ['in'], BOOL, 'value' )),
 ]
 
-#ICoreWebView2ControllerOptions2: 2
-#ICoreWebView2ControllerOptions3: 2
+ICoreWebView2ControllerOptions2._methods_ = [
+    COMMETHOD([], HRESULT, 'get_ScriptLocale',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
 
-ICoreWebView2ControllerOptions4._methods_ = [COMMETHOD([], HRESULT, '_')] * 4 + [
+    COMMETHOD([], HRESULT, 'put_ScriptLocale',
+        ( ['in'], LPCWSTR, 'value' )),
+]
+
+ICoreWebView2ControllerOptions3._methods_ = [
+    COMMETHOD([], HRESULT, 'get_DefaultBackgroundColor',
+        ( ['retval', 'out'], POINTER(COREWEBVIEW2_COLOR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_DefaultBackgroundColor',
+        ( ['in'], COREWEBVIEW2_COLOR, 'value' )),
+]
+
+ICoreWebView2ControllerOptions4._methods_ = [
     COMMETHOD([], HRESULT, 'get_AllowHostInputProcessing',
         ( ['retval', 'out'], POINTER(BOOL), 'value' )),
 
@@ -2069,11 +2492,31 @@ ICoreWebView2Environment2._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2WebResourceRequest)), 'value' )),
 ]
 
-#ICoreWebView2Environment3   2
-#ICoreWebView2Environment4   1
-#ICoreWebView2Environment5   2
+ICoreWebView2Environment3._methods_ = [
+    COMMETHOD([], HRESULT, 'CreateCoreWebView2CompositionController',
+        ( ['in'], HWND, 'ParentWindow' ),
+        ( ['in'], POINTER(ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler), 'value' )),
 
-ICoreWebView2Environment6._methods_ = [COMMETHOD([], HRESULT, '_')] * 5 + [
+    COMMETHOD([], HRESULT, 'CreateCoreWebView2PointerInfo',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2PointerInfo)), 'value' )),
+]
+
+ICoreWebView2Environment4._methods_ = [
+    COMMETHOD([], HRESULT, 'GetAutomationProviderForWindow',
+        ( ['in'], HWND, 'hwnd' ),
+        ( ['retval', 'out'], POINTER(POINTER(IUnknown)), 'value' )),
+]
+
+ICoreWebView2Environment5._methods_ = [
+    COMMETHOD([], HRESULT, 'add_BrowserProcessExited',
+        ( ['in'], POINTER(ICoreWebView2BrowserProcessExitedEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
+
+    COMMETHOD([], HRESULT, 'remove_BrowserProcessExited',
+        ( ['in'], EventRegistrationToken, 'token' )),
+]
+
+ICoreWebView2Environment6._methods_ = [
     COMMETHOD([], HRESULT, 'CreatePrintSettings',
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2PrintSettings)), 'value' )),
 ]
@@ -2129,25 +2572,20 @@ ICoreWebView2Environment12._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2SharedBuffer)), 'value' )),
 ]
 
-#ICoreWebView2Environment13: 1
+ICoreWebView2Environment13._methods_ = [
+    COMMETHOD([], HRESULT, 'GetProcessExtendedInfos',
+        ( ['in'], POINTER(ICoreWebView2GetProcessExtendedInfosCompletedHandler), 'handler' )),
+]
 
-ICoreWebView2Environment14._methods_ = [COMMETHOD([], HRESULT, '_')] * 1 + [
-#    virtual HRESULT STDMETHODCALLTYPE CreateWebFileSystemFileHandle(
-#        /* [in] */ LPCWSTR path,
-#        /* [in] */ COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION permission,
-#        /* [retval][out] */ ICoreWebView2FileSystemHandle **value) = 0;
+ICoreWebView2Environment14._methods_ = [
     COMMETHOD([], HRESULT, 'CreateWebFileSystemFileHandle',
         ( ['in'], LPCWSTR, 'path' ),
-        ( ['in'], INT, 'permission' ),                                                          # COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
+        ( ['in'], INT, 'permission' ),  # COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FileSystemHandle)), 'value' )),
 
-#    virtual HRESULT STDMETHODCALLTYPE CreateWebFileSystemDirectoryHandle(
-#        /* [in] */ LPCWSTR path,
-#        /* [in] */ COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION permission,
-#        /* [retval][out] */ ICoreWebView2FileSystemHandle **value) = 0;
     COMMETHOD([], HRESULT, 'CreateWebFileSystemDirectoryHandle',
         ( ['in'], LPCWSTR, 'path' ),
-        ( ['in'], INT, 'permission' ),                                                          # COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
+        ( ['in'], INT, 'permission' ),  # COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FileSystemHandle)), 'value' )),
 
     COMMETHOD([], HRESULT, 'CreateObjectCollection',
@@ -2171,23 +2609,6 @@ ICoreWebView2ExecuteScriptCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' ),
         ( ['in'], LPCWSTR, 'result' )),
-]
-
-ICoreWebView2ScriptException._methods_ = [
-    COMMETHOD([], HRESULT, 'get_LineNumber',
-        ( ['retval', 'out'], POINTER(UINT), 'value' )),
-
-    COMMETHOD([], HRESULT, 'get_ColumnNumber',
-        ( ['retval', 'out'], POINTER(UINT), 'value' )),
-
-    COMMETHOD([], HRESULT, 'get_Name',
-        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
-
-    COMMETHOD([], HRESULT, 'get_Message',
-        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
-
-    COMMETHOD([], HRESULT, 'get_ToJson',
-        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
 ]
 
 ICoreWebView2ExecuteScriptResult._methods_ = [
@@ -2222,12 +2643,23 @@ ICoreWebView2File._methods_ = [
         ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
 ]
 
+ICoreWebView2FileSystemHandle._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Kind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND
+
+    COMMETHOD([], HRESULT, 'get_Path',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_PermissionKind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
+]
+
 ICoreWebView2Find._methods_ = [
     COMMETHOD([], HRESULT, 'get_ActiveMatchIndex',
-        ( ['retval', 'out'], POINTER(INT), 'value' )),
+        ( ['retval', 'out'], LPINT, 'value' )),
 
     COMMETHOD([], HRESULT, 'get_MatchCount',
-        ( ['retval', 'out'], POINTER(INT), 'value' )),
+        ( ['retval', 'out'], LPINT, 'value' )),
 
     COMMETHOD([], HRESULT, 'add_ActiveMatchIndexChanged',
         ( ['in'], POINTER(ICoreWebView2FindActiveMatchIndexChangedEventHandler), 'eventHandler' ),
@@ -2252,6 +2684,18 @@ ICoreWebView2Find._methods_ = [
     COMMETHOD([], HRESULT, 'FindPrevious'),
 
     COMMETHOD([], HRESULT, 'Stop'),
+]
+
+ICoreWebView2FindActiveMatchIndexChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Find), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2FindMatchCountChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Find), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
 ]
 
 ICoreWebView2FindOptions._methods_ = [
@@ -2286,6 +2730,11 @@ ICoreWebView2FindOptions._methods_ = [
         ( ['in'], BOOL, 'value' )),
 ]
 
+ICoreWebView2FindStartCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' )),
+]
+
 ICoreWebView2FocusChangedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2Controller), 'sender' ),
@@ -2302,6 +2751,18 @@ ICoreWebView2GetFaviconCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' ),
         ( ['in'], POINTER(IStream), 'result' )),
+]
+
+ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' ),
+        ( ['in'], POINTER(ICoreWebView2PermissionSettingCollectionView), 'result' )),
+]
+
+ICoreWebView2GetProcessExtendedInfosCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' ),
+        ( ['in'], POINTER(ICoreWebView2ProcessExtendedInfoCollection), 'result' )),
 ]
 
 ICoreWebView2HistoryChangedEventHandler._methods_ = [
@@ -2367,6 +2828,67 @@ ICoreWebView2HttpResponseHeaders._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2HttpHeadersCollectionIterator)), 'value' )),
 ]
 
+ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2IsDocumentPlayingAudioChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2IsMutedChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2LaunchingExternalUriSchemeEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Uri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_InitiatingOrigin',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_IsUserInitiated',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Cancel',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Cancel',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2LaunchingExternalUriSchemeEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2LaunchingExternalUriSchemeEventArgs), 'args' )),
+]
+
+ICoreWebView2MoveFocusRequestedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Reason',
+        ( ['retval', 'out'], LPINT, 'handled' )),  # COREWEBVIEW2_MOVE_FOCUS_REASON
+
+    COMMETHOD([], HRESULT, 'get_Handled',
+        ( ['retval', 'out'], LPBOOL, 'handled' )),
+
+    COMMETHOD([], HRESULT, 'put_Handled',
+        ( ['in'], BOOL, 'handled' )),
+]
+
+ICoreWebView2MoveFocusRequestedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Controller), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2MoveFocusRequestedEventArgs), 'args' )),
+]
+
 ICoreWebView2NavigationCompletedEventArgs._methods_ = [
     COMMETHOD([], HRESULT, 'get_IsSuccess',
         ( ['retval', 'out'], LPBOOL, 'isSuccess' )),
@@ -2413,6 +2935,12 @@ ICoreWebView2NavigationStartingEventHandler._methods_ = [
         ( ['in'], POINTER(ICoreWebView2NavigationStartingEventArgs), 'args' )),
 ]
 
+ICoreWebView2NewBrowserVersionAvailableEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Environment), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
 ICoreWebView2NewWindowRequestedEventArgs._methods_ = [
     COMMETHOD([], HRESULT, 'get_Uri',
         ( ['retval', 'out'], POINTER(LPWSTR), 'uri' )),
@@ -2443,6 +2971,93 @@ ICoreWebView2NewWindowRequestedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2), 'sender' ),
         ( ['in'], POINTER(ICoreWebView2NewWindowRequestedEventArgs), 'args' )),
+]
+
+ICoreWebView2Notification._methods_ = [
+    COMMETHOD([], HRESULT, 'add_CloseRequested',
+        ( ['in'], POINTER(ICoreWebView2NotificationCloseRequestedEventHandler), 'eventHandler' ),
+        ( ['out'], POINTER(EventRegistrationToken), 'token' )),
+
+    COMMETHOD([], HRESULT, 'remove_CloseRequested',
+        ( ['in'], EventRegistrationToken, 'token' )),
+
+    COMMETHOD([], HRESULT, 'ReportShown'),
+
+    COMMETHOD([], HRESULT, 'ReportClicked'),
+
+    COMMETHOD([], HRESULT, 'ReportClosed'),
+
+    COMMETHOD([], HRESULT, 'get_Body',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Direction',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_TEXT_DIRECTION_KIND
+
+    COMMETHOD([], HRESULT, 'get_Language',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Tag',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_IconUri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Title',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_BadgeUri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_BodyImageUri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ShouldRenotify',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_RequiresInteraction',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_IsSilent',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Timestamp',
+        ( ['retval', 'out'], POINTER(DOUBLE), 'value' )),
+
+#    virtual HRESULT STDMETHODCALLTYPE GetVibrationPattern(
+#        /* [out] */ UINT32 *count,
+#        /* [out] */ UINT64 **vibrationPattern) = 0;
+    COMMETHOD([], HRESULT, 'GetVibrationPattern',
+        ( ['out'], POINTER(UINT32), 'count' ),
+        ( ['out'], POINTER(UINT64), 'vibrationPattern' ))
+]
+
+ICoreWebView2NotificationCloseRequestedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Notification), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2NotificationReceivedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_SenderOrigin',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Notification',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Notification)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Handled',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Handled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2NotificationReceivedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2NotificationReceivedEventArgs), 'args' )),
 ]
 
 ICoreWebView2ObjectCollectionView._methods_ = [
@@ -2483,10 +3098,38 @@ ICoreWebView2PermissionRequestedEventArgs._methods_ = [
         ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
 ]
 
+ICoreWebView2PermissionRequestedEventArgs2._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Handled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Handled',
+        ( ['in'], BOOL, 'value' )),
+]
+
 ICoreWebView2PermissionRequestedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2), 'sender' ),
         ( ['in'], POINTER(ICoreWebView2PermissionRequestedEventArgs), 'args' )),
+]
+
+ICoreWebView2PermissionSetting._methods_ = [
+    COMMETHOD([], HRESULT, 'get_PermissionKind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_PERMISSION_KIND
+
+    COMMETHOD([], HRESULT, 'get_PermissionOrigin',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_PermissionState',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_PERMISSION_STATE
+]
+
+ICoreWebView2PermissionSettingCollectionView._methods_ = [
+    COMMETHOD([], HRESULT, 'GetValueAtIndex',
+        ( ['in'], UINT32, 'index' ),
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2PermissionSetting)), 'permissionSetting' )),
+
+    COMMETHOD([], HRESULT, 'get_Count',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
 ]
 
 ICoreWebView2PrintCompletedHandler._methods_ = [
@@ -2575,18 +3218,62 @@ ICoreWebView2PrintSettings._methods_ = [
         ( ['in'], LPCWSTR, 'footerUri' )),
 ]
 
+ICoreWebView2PrintSettings2._methods_ = [
+    COMMETHOD([], HRESULT, 'get_PageRanges',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_PageRanges',
+        ( ['in'], LPCWSTR, 'value' )),
+
+    # ...
+]
+
 ICoreWebView2PrintToPdfCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' ),
         ( ['in'], LPBOOL, 'result' )),
 ]
 
+ICoreWebView2PrintToPdfStreamCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' ),
+        ( ['in'], POINTER(IStream), 'result' )),
+]
+
+ICoreWebView2ProcessExtendedInfo._methods_ = [
+    COMMETHOD([], HRESULT, 'get_ProcessInfo',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2ProcessInfo)), 'processInfo' )),
+
+    COMMETHOD([], HRESULT, 'get_AssociatedFrameInfos',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FrameInfoCollection)), 'frames' )),
+]
+
+ICoreWebView2ProcessExtendedInfoCollection._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Count',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetValueAtIndex',
+        ( ['in'], UINT32, 'index' ),
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2ProcessExtendedInfo)), 'value' )),
+]
+
+ICoreWebView2ProcessFailedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_ProcessFailedKind',
+        ( ['retval', 'out'], LPINT, 'kind' )),  # COREWEBVIEW2_PROCESS_FAILED_KIND
+]
+
+ICoreWebView2ProcessFailedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ProcessFailedEventArgs), 'args' )),
+]
+
 ICoreWebView2ProcessInfo._methods_ = [
     COMMETHOD([], HRESULT, 'get_ProcessId',
-        ( ['retval', 'out'], POINTER(INT), 'value' )),
+        ( ['retval', 'out'], LPINT, 'value' )),
 
     COMMETHOD([], HRESULT, 'get_Kind',
-        ( ['retval', 'out'], POINTER(INT), 'kind' )),  # COREWEBVIEW2_PROCESS_KIND
+        ( ['retval', 'out'], LPINT, 'kind' )),  # COREWEBVIEW2_PROCESS_KIND
 ]
 
 ICoreWebView2ProcessInfoCollection._methods_ = [
@@ -2642,12 +3329,45 @@ ICoreWebView2Profile2._methods_ = [
         ( ['in'], POINTER(ICoreWebView2ClearBrowsingDataCompletedHandler), 'handler' )),
 ]
 
-# ICoreWebView2Profile3 2
-# ICoreWebView2Profile4 2
-# ICoreWebView2Profile5 1
-# ICoreWebView2Profile6 4
+ICoreWebView2Profile3._methods_ = [
+    COMMETHOD([], HRESULT, 'get_PreferredTrackingPreventionLevel',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_TRACKING_PREVENTION_LEVEL
 
-ICoreWebView2Profile7._methods_ = [COMMETHOD([], HRESULT, '_')] * 9 + [
+    COMMETHOD([], HRESULT, 'put_PreferredTrackingPreventionLevel',
+        ( ['in'], INT, 'value' )),  # COREWEBVIEW2_TRACKING_PREVENTION_LEVEL
+]
+
+ICoreWebView2Profile4._methods_ = [
+    COMMETHOD([], HRESULT, 'SetPermissionState',
+        ( ['in'], INT, 'PermissionKind' ),  # COREWEBVIEW2_PERMISSION_KIND
+        ( ['in'], LPCWSTR, 'origin' ),
+        ( ['in'], INT, 'State' ),  # COREWEBVIEW2_PERMISSION_STATE
+        ( ['in'], POINTER(ICoreWebView2SetPermissionStateCompletedHandler), 'handler' )),
+
+    COMMETHOD([], HRESULT, 'GetNonDefaultPermissionSettings',
+        ( ['in'], POINTER(ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler), 'handler' )),
+]
+
+ICoreWebView2Profile5._methods_ = [
+    COMMETHOD([], HRESULT, 'get_CookieManager',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2CookieManager)), 'value' )),
+]
+
+ICoreWebView2Profile6._methods_ = [
+    COMMETHOD([], HRESULT, 'get_IsPasswordAutosaveEnabled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_IsPasswordAutosaveEnabled',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_IsGeneralAutofillEnabled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_IsGeneralAutofillEnabled',
+        ( ['in'], BOOL, 'value' )),
+]
+
+ICoreWebView2Profile7._methods_ = [
     COMMETHOD([], HRESULT, 'AddBrowserExtension',
         ( ['in'], LPCWSTR, 'extensionFolderPath' ),
         ( ['in'], POINTER(ICoreWebView2ProfileAddBrowserExtensionCompletedHandler), 'handler' )),
@@ -2673,10 +3393,197 @@ ICoreWebView2ProfileAddBrowserExtensionCompletedHandler._methods_ = [
         ( ['in'], POINTER(ICoreWebView2BrowserExtension), 'result' )),
 ]
 
+ICoreWebView2ProfileDeletedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Profile), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
 ICoreWebView2ProfileGetBrowserExtensionsCompletedHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], HRESULT, 'errorCode' ),
         ( ['in'], POINTER(ICoreWebView2BrowserExtensionList), 'result' )),
+]
+
+ICoreWebView2SaveAsUIShowingEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_ContentMimeType',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Cancel',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Cancel',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_SuppressDefaultDialog',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_SuppressDefaultDialog',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+
+    COMMETHOD([], HRESULT, 'put_SaveAsFilePath',
+        ( ['in'], POINTER(LPCWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_SaveAsFilePath',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_AllowReplace',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_AllowReplace',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Kind',
+        ( ['in'], INT, 'value' )),  # COREWEBVIEW2_SAVE_AS_KIND
+
+    COMMETHOD([], HRESULT, 'get_Kind',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_SAVE_AS_KIND
+]
+
+ICoreWebView2SaveAsUIShowingEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2SaveAsUIShowingEventArgs), 'args' )),
+]
+
+ICoreWebView2SaveFileSecurityCheckStartingEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_CancelSave',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_CancelSave',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_DocumentOriginUri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_FileExtension',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_FilePath',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_SuppressDefaultPolicy',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_SuppressDefaultPolicy',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2SaveFileSecurityCheckStartingEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2SaveFileSecurityCheckStartingEventArgs), 'args' )),
+]
+
+ICoreWebView2ScreenCaptureStartingEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Cancel',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Cancel',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Handled',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'put_Handled',
+        ( ['in'], BOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_OriginalSourceFrameInfo',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FrameInfo)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2ScreenCaptureStartingEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ScreenCaptureStartingEventArgs), 'args' )),
+]
+
+ICoreWebView2ScriptDialogOpeningEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Uri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'uri' )),
+
+    COMMETHOD([], HRESULT, 'get_Kind',
+        ( ['retval', 'out'], LPINT, 'kind' )),  # COREWEBVIEW2_SCRIPT_DIALOG_KIND
+
+    COMMETHOD([], HRESULT, 'get_Message',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'message' )),
+
+    COMMETHOD([], HRESULT, 'Accept'),
+
+    COMMETHOD([], HRESULT, 'get_DefaultText',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'defaultText' )),
+
+    COMMETHOD([], HRESULT, 'get_ResultText',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'resultText' )),
+
+    COMMETHOD([], HRESULT, 'put_ResultText',
+        ( ['in'], LPCWSTR, 'resultText' )),
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2ScriptDialogOpeningEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ScriptDialogOpeningEventArgs), 'args' )),
+]
+
+ICoreWebView2ScriptException._methods_ = [
+    COMMETHOD([], HRESULT, 'get_LineNumber',
+        ( ['retval', 'out'], POINTER(UINT), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ColumnNumber',
+        ( ['retval', 'out'], POINTER(UINT), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Name',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Message',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ToJson',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+]
+
+ICoreWebView2ServerCertificateErrorDetectedEventArgs._methods_ = [
+    COMMETHOD([], HRESULT, 'get_ErrorStatus',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_WEB_ERROR_STATUS
+
+    COMMETHOD([], HRESULT, 'get_RequestUri',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ServerCertificate',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Certificate)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Action',
+        ( ['retval', 'out'], LPINT, 'value' )),  # COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION
+
+    COMMETHOD([], HRESULT, 'put_Action',
+        ( ['in'], INT, 'value' )),  # COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION
+
+    COMMETHOD([], HRESULT, 'GetDeferral',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2Deferral)), 'deferral' )),
+]
+
+ICoreWebView2SetPermissionStateCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' )),
+]
+
+ICoreWebView2ServerCertificateErrorDetectedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ServerCertificateErrorDetectedEventArgs), 'args' )),
 ]
 
 ICoreWebView2Settings._methods_ = [
@@ -2782,27 +3689,18 @@ ICoreWebView2Settings6._methods_ = [
 ]
 
 ICoreWebView2SharedBuffer._methods_ = [
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Size(
-#        /* [retval][out] */ UINT64 *value) = 0;
     COMMETHOD([], HRESULT, 'get_Size',
         ( ['retval', 'out'], POINTER(UINT64), 'value' )),
 
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Buffer(
-#        /* [retval][out] */ BYTE **value) = 0;
     COMMETHOD([], HRESULT, 'get_Buffer',
         ( ['retval', 'out'], POINTER(LPBYTE), 'value' )),
 
-#    virtual HRESULT STDMETHODCALLTYPE OpenStream(
-#        /* [retval][out] */ IStream **value) = 0;
     COMMETHOD([], HRESULT, 'OpenStream',
         ( ['retval', 'out'], POINTER(POINTER(IStream)), 'value' )),
 
-#    virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_FileMappingHandle(
-#        /* [retval][out] */ HANDLE *value) = 0;
     COMMETHOD([], HRESULT, 'get_FileMappingHandle',
         ( ['retval', 'out'], POINTER(HANDLE), 'value' )),
 
-#    virtual HRESULT STDMETHODCALLTYPE Close( void) = 0;
     COMMETHOD([], HRESULT, 'Close'),
 ]
 
@@ -2833,6 +3731,21 @@ ICoreWebView2StatusBarTextChangedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2), 'sender' ),
         ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
+ICoreWebView2StringCollection._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Count',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetValueAtIndex',
+        ( ['in'], UINT32, 'index' ),
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+]
+
+ICoreWebView2TrySuspendCompletedHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], HRESULT, 'errorCode' ),
+        ( ['in'], BOOL, 'result' )),
 ]
 
 ICoreWebView2WebMessageReceivedEventArgs._methods_ = [
@@ -2966,9 +3879,47 @@ ICoreWebView2WindowCloseRequestedEventHandler._methods_ = [
         ( ['in'], POINTER(IUnknown), 'args' )),
 ]
 
+ICoreWebView2WindowFeatures._methods_ = [
+    COMMETHOD([], HRESULT, 'get_HasPosition',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_HasSize',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Left',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Top',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Height',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Width',
+        ( ['retval', 'out'], POINTER(UINT32), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ShouldDisplayMenuBar',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ShouldDisplayStatus',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ShouldDisplayToolbar',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_ShouldDisplayScrollBars',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+]
+
+ICoreWebView2ZoomFactorChangedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Controller), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
+]
+
 ICoreWebView2Frame._methods_ = [
     COMMETHOD([], HRESULT, 'get_Name',
-        ( ['retval', 'out'], POINTER(LPWSTR), 'title' )),
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
 
     COMMETHOD([], HRESULT, 'add_NameChanged',
         ( ['in'], POINTER(ICoreWebView2FrameNameChangedEventHandler), 'eventHandler' ),
@@ -3009,6 +3960,30 @@ ICoreWebView2FrameDOMContentLoadedEventHandler._methods_ = [
         ( ['in'], POINTER(ICoreWebView2DOMContentLoadedEventArgs), 'args' )),
 ]
 
+ICoreWebView2FrameInfo._methods_ = [
+    COMMETHOD([], HRESULT, 'get_Name',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+
+    COMMETHOD([], HRESULT, 'get_Source',
+        ( ['retval', 'out'], POINTER(LPWSTR), 'value' )),
+]
+
+ICoreWebView2FrameInfoCollectionIterator._methods_ = [
+    COMMETHOD([], HRESULT, 'get_HasCurrent',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+
+    COMMETHOD([], HRESULT, 'GetCurrent',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FrameInfo)), 'value' )),
+
+    COMMETHOD([], HRESULT, 'MoveNext',
+        ( ['retval', 'out'], LPBOOL, 'value' )),
+]
+
+ICoreWebView2FrameInfoCollection._methods_ = [
+    COMMETHOD([], HRESULT, 'GetIterator',
+        ( ['retval', 'out'], POINTER(POINTER(ICoreWebView2FrameInfoCollectionIterator)), 'value' )),
+]
+
 ICoreWebView2FrameNavigationCompletedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2Frame), 'sender' ),
@@ -3019,6 +3994,18 @@ ICoreWebView2FrameNavigationStartingEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2Frame), 'sender' ),
         ( ['in'], POINTER(ICoreWebView2NavigationStartingEventArgs), 'args' )),
+]
+
+ICoreWebView2FramePermissionRequestedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Frame), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2PermissionRequestedEventArgs2), 'args' )),
+]
+
+ICoreWebView2FrameScreenCaptureStartingEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Frame), 'sender' ),
+        ( ['in'], POINTER(ICoreWebView2ScreenCaptureStartingEventArgs), 'args' )),
 ]
 
 ICoreWebView2FrameWebMessageReceivedEventHandler._methods_ = [
@@ -3086,7 +4073,7 @@ ICoreWebView2Frame3._methods_ = [
 ICoreWebView2Frame4._methods_ = [
     COMMETHOD([], HRESULT, 'PostSharedBufferToScript',
         ( ['in'], POINTER(ICoreWebView2SharedBuffer), 'sharedBuffer' ),
-        ( ['in'], INT, 'access' ),                                          # COREWEBVIEW2_SHARED_BUFFER_ACCESS
+        ( ['in'], INT, 'access' ),  # COREWEBVIEW2_SHARED_BUFFER_ACCESS
         ( ['in'], LPCWSTR, 'additionalDataAsJson' )),
 ]
 
@@ -3128,6 +4115,12 @@ ICoreWebView2FrameCreatedEventHandler._methods_ = [
     COMMETHOD([], HRESULT, 'Invoke',
         ( ['in'], POINTER(ICoreWebView2), 'sender' ),
         ( ['in'], POINTER(ICoreWebView2FrameCreatedEventArgs), 'args' )),
+]
+
+ICoreWebView2FrameDestroyedEventHandler._methods_ = [
+    COMMETHOD([], HRESULT, 'Invoke',
+        ( ['in'], POINTER(ICoreWebView2Frame), 'sender' ),
+        ( ['in'], POINTER(IUnknown), 'args' )),
 ]
 
 ICoreWebView2FrameNameChangedEventHandler._methods_ = [

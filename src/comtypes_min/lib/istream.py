@@ -1,7 +1,7 @@
 from ctypes import *
-from ctypes.wintypes import FILETIME, LARGE_INTEGER, ULARGE_INTEGER
-from . import IUnknown, COMMETHOD
-from .GUID import GUID
+from ctypes.wintypes import FILETIME, LARGE_INTEGER, ULARGE_INTEGER, LPCWSTR, DWORD
+from comtypes_min import IUnknown, COMMETHOD
+from comtypes_min.GUID import GUID
 
 class STATSTG(Structure):
     _fields_ = [
@@ -68,3 +68,6 @@ IStream._methods_ = [
     COMMETHOD([], HRESULT, 'Clone',
               ( ['out'], POINTER(POINTER(IStream)), 'ppstm' )),
 ]
+
+shlwapi = windll.Shlwapi
+shlwapi.SHCreateStreamOnFileW.argtypes = (LPCWSTR, DWORD, POINTER(POINTER(IStream)))
